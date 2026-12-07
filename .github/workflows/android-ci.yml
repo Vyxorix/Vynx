@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Test, Lint & Build Debug APK
+    name: Test, Lint & Build APKs
     runs-on: ubuntu-latest
 
     steps:
@@ -54,11 +54,51 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
 
+      - name: Build Release APK
+        run: gradle assembleRelease --stacktrace
+
+      - name: Sign Release APK for installation testing
+        run: |
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          SIGNED_APK="app/build/outputs/apk/release/app-release-signed.apk"
+          DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
+          if [ ! -f "$DEBUG_KEYSTORE" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -v \
+              -keystore "$DEBUG_KEYSTORE" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" sign \
+            --ks "$DEBUG_KEYSTORE" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$SIGNED_APK" \
+            "$UNSIGNED_APK"
+          "$APKSIGNER" verify --verbose "$SIGNED_APK"
+
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: clyro-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Release APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: clyro-release-apk
+          path: app/build/outputs/apk/release/app-release-signed.apk
           if-no-files-found: error
 
       - name: Upload test and lint reports
