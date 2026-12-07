@@ -1,7 +1,6 @@
 package com.vyxorix.clyro.feature.notes
 
 import android.content.Intent
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +70,7 @@ import com.vyxorix.clyro.core.ui.ClyroMarkdownPreview
 import com.vyxorix.clyro.domain.model.NoteFormat
 import com.vyxorix.clyro.feature.clipboard.CreateCollectionDialog
 import com.vyxorix.clyro.platform.clipboard.AndroidClipboardHelper
+import com.vyxorix.clyro.platform.files.SafUriReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,6 +84,7 @@ private val SUPPORTED_CODE_LANGUAGES = listOf(
 fun NoteEditorScreen(
     viewModel: NoteEditorViewModel,
     onNavigateBack: () -> Unit,
+    onBeforeExternalPicker: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -94,29 +95,44 @@ fun NoteEditorScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCreateCollectionDialog by remember { mutableStateOf(false) }
 
-    val attachFileLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
+    val handlePickedUri: (android.net.Uri?) -> Unit = { uri ->
         if (uri != null) {
             scope.launch {
                 runCatching {
                     withContext(Dispatchers.IO) {
-                        val resolver = context.contentResolver
-                        val mimeType = resolver.getType(uri) ?: "application/octet-stream"
-                        var fileName = "attachment"
-                        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                            if (c.moveToFirst()) {
-                                c.getString(0)?.takeIf { it.isNotBlank() }?.let { fileName = it }
-                            }
-                        }
-                        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-                            ?: error("Unable to read selected file.")
-                        Triple(fileName, mimeType, bytes)
+                        SafUriReader.readBounded(context, uri)
                     }
-                }.onSuccess { (fileName, mimeType, bytes) ->
-                    viewModel.attachFile(fileName, mimeType, bytes)
+                }.onSuccess { payload ->
+                    viewModel.attachFile(payload.fileName, payload.mimeType, payload.bytes)
                 }.onFailure { err ->
                     snackbarHostState.showSnackbar(err.message ?: "Unable to attach file.")
+                }
+            }
+        }
+    }
+
+    val openDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = handlePickedUri
+    )
+
+    val fallbackGetContentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+        onResult = handlePickedUri
+    )
+
+    val launchAttachmentPicker: () -> Unit = {
+        onBeforeExternalPicker()
+        val launchedOpenDoc = runCatching {
+            openDocumentLauncher.launch(arrayOf("image/*", "application/*", "text/*"))
+        }.isSuccess
+        if (!launchedOpenDoc) {
+            val launchedFallback = runCatching {
+                fallbackGetContentLauncher.launch("*/*")
+            }.isSuccess
+            if (!launchedFallback) {
+                scope.launch {
+                    snackbarHostState.showSnackbar("No compatible file picker app is available on this device.")
                 }
             }
         }
@@ -360,9 +376,7 @@ fun NoteEditorScreen(
                         style = MaterialTheme.typography.labelLarge
                     )
                     TextButton(
-                        onClick = {
-                            attachFileLauncher.launch(arrayOf("image/*", "application/*", "text/*"))
-                        },
+                        onClick = launchAttachmentPicker,
                         modifier = Modifier.sizeIn(minHeight = 48.dp)
                     ) {
                         Icon(imageVector = Icons.Outlined.AttachFile, contentDescription = null)

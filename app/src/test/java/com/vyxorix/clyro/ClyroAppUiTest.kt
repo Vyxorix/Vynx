@@ -30,6 +30,7 @@ import com.vyxorix.clyro.data.repository.AutomationRepositoryImpl
 import com.vyxorix.clyro.data.repository.BackupRepositoryImpl
 import com.vyxorix.clyro.data.repository.ClipboardRepositoryImpl
 import com.vyxorix.clyro.data.repository.SearchRepositoryImpl
+import com.vyxorix.clyro.data.repository.StorageManagementRepositoryImpl
 import com.vyxorix.clyro.data.repository.VaultRepositoryImpl
 import com.vyxorix.clyro.data.repository.WorkspaceAttachmentRepositoryImpl
 import com.vyxorix.clyro.data.repository.WorkspaceOrganizationRepositoryImpl
@@ -132,6 +133,12 @@ class ClyroAppUiTest {
             dispatchers = dispatchers,
             pbkdf2Iterations = 10_000
         )
+        val storageRepo = StorageManagementRepositoryImpl(
+            database = database,
+            workspaceAttachmentsDir = uiAttachmentsDir,
+            vaultBlobsDir = tempFolder.newFolder("ui_vault_blobs_storage"),
+            dispatchers = dispatchers
+        )
 
         composeRule.setContent {
             val prefs by prefsRepo.userPreferences
@@ -148,6 +155,7 @@ class ClyroAppUiTest {
                     preferencesRepository = prefsRepo,
                     workspaceAttachmentRepository = attachmentRepo,
                     backupRepository = backupRepo,
+                    storageManagementRepository = storageRepo,
                     timeProvider = time,
                     dispatchers = dispatchers
                 )
@@ -227,10 +235,13 @@ class ClyroAppUiTest {
         val savedTheme = runBlocking { prefsRepo.userPreferences.first().themeMode }
         assertEquals(ThemeMode.DARK, savedTheme)
 
-        // Verify Backup & Restore controls appear in Settings
+        // Verify Backup & Restore and Storage & Open-source licenses appear in Settings
         composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Backup & Restore"))
         waitForText("Export Encrypted Backup (.clyrobak)")
         composeRule.onNodeWithText("Export Encrypted Backup (.clyrobak)").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Open-source licenses"))
+        waitForText("Open-source licenses")
+        composeRule.onNodeWithText("Open-source licenses").assertIsDisplayed()
 
         // Navigate back
         composeRule.onNodeWithContentDescription("Navigate back").performClick()

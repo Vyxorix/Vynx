@@ -111,18 +111,7 @@ class MainActivity : FragmentActivity() {
 
             ClyroTheme(themeMode = preferences.themeMode) {
                 ClyroApp(
-                    workspaceRepository = container.workspaceRepository,
-                    clipboardRepository = container.clipboardRepository,
-                    organizationRepository = container.organizationRepository,
-                    searchRepository = container.searchRepository,
-                    automationRepository = container.automationRepository,
-                    vaultSessionManager = container.vaultSessionManager,
-                    vaultRepository = container.vaultRepository,
-                    preferencesRepository = container.userPreferencesRepository,
-                    workspaceAttachmentRepository = container.workspaceAttachmentRepository,
-                    backupRepository = container.backupRepository,
-                    timeProvider = container.timeProvider,
-                    dispatchers = container.dispatchers,
+                    container = container,
                     pendingSharedIntake = sharedPayload,
                     onSharedIntakeConsumed = { pendingSharedIntake.value = null },
                     pendingQuickAction = quickAction,

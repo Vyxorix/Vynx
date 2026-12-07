@@ -50,4 +50,7 @@ interface TagDao {
 
     @Query("SELECT * FROM item_tag_cross_ref")
     suspend fun getAllCrossRefsSnapshot(): List<ItemTagCrossRefEntity>
+
+    @Query("DELETE FROM tags")
+    suspend fun deleteAll()
 }

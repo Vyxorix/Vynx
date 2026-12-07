@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -204,8 +205,11 @@ fun ClyroContentCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    val formattedDate = remember(item.updatedAt) {
+                        formatRelativeTimestamp(item.updatedAt)
+                    }
                     Text(
-                        text = formatRelativeTimestamp(item.updatedAt),
+                        text = formattedDate,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -236,8 +240,11 @@ fun ClyroContentCard(
                 } else {
                     MaterialTheme.typography.bodyMedium
                 }
+                val previewText = remember(item.id, item.updatedAt, item.textContent.length) {
+                    if (item.textContent.length > 220) item.textContent.take(220) else item.textContent
+                }
                 Text(
-                    text = item.textContent,
+                    text = previewText,
                     style = previewStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,

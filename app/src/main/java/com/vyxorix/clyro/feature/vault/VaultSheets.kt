@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.vault
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +38,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.vyxorix.clyro.core.ui.ClyroCard
 import com.vyxorix.clyro.core.ui.ClyroTagChip
 import com.vyxorix.clyro.core.ui.formatRelativeTimestamp
@@ -366,12 +370,22 @@ fun VaultAttachmentViewerSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val attachment = item.attachment
     val isImage = attachment?.mimeType?.lowercase()?.startsWith("image/") == true
-    val bitmap = remember(item.id, decryptedBytes.size) {
-        if (isImage) BitmapFactory.decodeByteArray(decryptedBytes, 0, decryptedBytes.size) else null
+    val isText = !isImage && attachment?.mimeType?.lowercase()?.startsWith("text/") == true
+    val bitmap by produceState<Bitmap?>(initialValue = null, item.id, decryptedBytes.size) {
+        value = if (isImage) {
+            withContext(Dispatchers.Default) {
+                decodeDownsampledBitmap(decryptedBytes, maxDimensionPx = 1440)
+            }
+        } else {
+            null
+        }
     }
-    val textPreview = remember(item.id, decryptedBytes.size) {
-        if (!isImage && attachment?.mimeType?.lowercase()?.startsWith("text/") == true) {
-            decryptedBytes.toString(Charsets.UTF_8)
+    val textPreview by produceState<String?>(initialValue = null, item.id, decryptedBytes.size) {
+        value = if (isText) {
+            withContext(Dispatchers.Default) {
+                val decoded = decryptedBytes.toString(Charsets.UTF_8)
+                if (decoded.length > 32_000) decoded.take(32_000) + "\n… (truncated for preview)" else decoded
+            }
         } else {
             null
         }
@@ -431,6 +445,21 @@ fun VaultAttachmentViewerSheet(
             Spacer(modifier = Modifier.height(6.dp))
         }
     }
+}
+
+private fun decodeDownsampledBitmap(bytes: ByteArray, maxDimensionPx: Int): Bitmap? {
+    val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, boundsOpts)
+    var sampleSize = 1
+    var width = boundsOpts.outWidth
+    var height = boundsOpts.outHeight
+    while (width > maxDimensionPx || height > maxDimensionPx) {
+        sampleSize *= 2
+        width /= 2
+        height /= 2
+    }
+    val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

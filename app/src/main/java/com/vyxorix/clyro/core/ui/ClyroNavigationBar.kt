@@ -1,7 +1,5 @@
 package com.vyxorix.clyro.core.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -89,24 +86,16 @@ private fun ClyroNavBarItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val pillColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
-        } else {
-            Color.Transparent
-        },
-        animationSpec = tween(durationMillis = 90),
-        label = "navPillColor"
-    )
-    val contentTint by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = tween(durationMillis = 90),
-        label = "navContentTint"
-    )
+    val pillColor = if (selected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
+    } else {
+        Color.Transparent
+    }
+    val contentTint = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     val interactionSource = remember { MutableInteractionSource() }
 
     Column(

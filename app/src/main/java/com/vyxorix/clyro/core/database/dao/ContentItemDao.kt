@@ -301,4 +301,22 @@ interface ContentItemDao {
         """
     )
     suspend fun getWidgetStandardItemsSnapshot(limit: Int): List<ContentItemEntity>
+    @Query(
+        """
+        SELECT * FROM content_items
+        WHERE protection_scope = 'STANDARD' AND deleted_at IS NOT NULL
+        """
+    )
+    suspend fun getTrashedStandardSnapshot(): List<ContentItemEntity>
+
+    @Query(
+        """
+        DELETE FROM content_items
+        WHERE protection_scope = 'STANDARD' AND deleted_at IS NOT NULL
+        """
+    )
+    suspend fun emptyAllStandardTrash(): Int
+
+    @Query("DELETE FROM content_items WHERE protection_scope = 'STANDARD'")
+    suspend fun deleteAllStandardItems(): Int
 }

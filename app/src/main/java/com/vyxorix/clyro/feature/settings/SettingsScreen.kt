@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
@@ -29,13 +31,20 @@ import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.ScreenshotMonitor
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +70,8 @@ import com.vyxorix.clyro.domain.model.ThemeMode
 import com.vyxorix.clyro.domain.model.UserPreferences
 import com.vyxorix.clyro.domain.model.VaultEntryLocation
 import com.vyxorix.clyro.domain.model.VaultGestureShortcut
+import com.vyxorix.clyro.domain.repository.StorageManagementRepository
+import com.vyxorix.clyro.domain.repository.WorkspaceStorageSummary
 import com.vyxorix.clyro.feature.backup.BackupOverwriteConfirmationDialog
 import com.vyxorix.clyro.feature.backup.BackupUiEvent
 import com.vyxorix.clyro.feature.backup.BackupUiState
@@ -78,6 +89,8 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     backupViewModel: BackupViewModel? = null,
+    storageManagementRepository: StorageManagementRepository? = null,
+    onClearSearchHistory: (() -> Unit)? = null,
     isVaultConfigured: Boolean = false,
     isVaultUnlocked: Boolean = false,
     vaultItemCount: Int = 0,
@@ -95,6 +108,23 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val backupState = backupViewModel?.uiState?.collectAsStateWithLifecycle()?.value ?: BackupUiState()
+
+    var storageSummary by remember { mutableStateOf<WorkspaceStorageSummary?>(null) }
+    var showLicensesDialog by remember { mutableStateOf(false) }
+    var showDeleteWorkspaceDialog by remember { mutableStateOf(false) }
+
+    val refreshStorageSummary: () -> Unit = {
+        if (storageManagementRepository != null) {
+            scope.launch {
+                runCatching { storageManagementRepository.getStorageSummary() }
+                    .onSuccess { storageSummary = it }
+            }
+        }
+    }
+
+    LaunchedEffect(storageManagementRepository) {
+        refreshStorageSummary()
+    }
 
     var showChangeCredentialSheet by remember { mutableStateOf(false) }
     var showEncryptedExportSheet by remember { mutableStateOf(false) }
@@ -250,8 +280,42 @@ fun SettingsScreen(
             onAutoLockBackgroundChanged = viewModel::updateAutoLockOnBackground,
             onInactivityTimeoutSelected = viewModel::updateInactivityTimeoutSeconds,
             onSecureScreenChanged = viewModel::updateSecureScreenInVault,
+            storageSummary = storageSummary,
+            storageManagementAvailable = storageManagementRepository != null,
+            onEmptyTrash = {
+                scope.launch {
+                    val removed = storageManagementRepository?.emptyWorkspaceTrash() ?: 0
+                    refreshStorageSummary()
+                    onShowSnackbar("Permanently removed $removed trashed item(s)", null, null)
+                }
+            },
+            onClearSearchHistory = onClearSearchHistory,
+            onRequestDeleteWorkspace = { showDeleteWorkspaceDialog = true },
+            onOpenLicenses = { showLicensesDialog = true },
             modifier = modifier
         )
+    }
+
+    if (showDeleteWorkspaceDialog) {
+        DeleteWorkspaceConfirmationDialog(
+            onConfirmDelete = {
+                showDeleteWorkspaceDialog = false
+                scope.launch {
+                    storageManagementRepository?.deleteAllOrdinaryWorkspaceData()
+                    refreshStorageSummary()
+                    onShowSnackbar(
+                        "Ordinary workspace data cleared (Private Vault preserved)",
+                        null,
+                        null
+                    )
+                }
+            },
+            onDismiss = { showDeleteWorkspaceDialog = false }
+        )
+    }
+
+    if (showLicensesDialog) {
+        OpenSourceLicensesDialog(onDismiss = { showLicensesDialog = false })
     }
 
     if (showChangeCredentialSheet) {
@@ -351,6 +415,12 @@ private fun SettingsContent(
     onAutoLockBackgroundChanged: (Boolean) -> Unit,
     onInactivityTimeoutSelected: (Int) -> Unit,
     onSecureScreenChanged: (Boolean) -> Unit,
+    storageSummary: WorkspaceStorageSummary?,
+    storageManagementAvailable: Boolean,
+    onEmptyTrash: () -> Unit,
+    onClearSearchHistory: (() -> Unit)?,
+    onRequestDeleteWorkspace: () -> Unit,
+    onOpenLicenses: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val retentionOptions = listOf(
@@ -850,6 +920,64 @@ private fun SettingsContent(
             )
         }
 
+        if (storageManagementAvailable || onClearSearchHistory != null) {
+            item {
+                SettingsSectionLabel(title = "Storage & Data Management")
+            }
+
+            if (storageSummary != null) {
+                item {
+                    ClyroSettingsRow(
+                        title = "Local storage usage",
+                        subtitle = buildString {
+                            append("${storageSummary.activeItemsCount} active items · ")
+                            append("${storageSummary.trashedItemsCount} in Trash · ")
+                            append("${storageSummary.attachmentCount} attachments (${formatStorageBytes(storageSummary.workspaceAttachmentBytes)})")
+                            if (storageSummary.vaultItemCount > 0) {
+                                append(" · Vault: ${storageSummary.vaultItemCount} items (${formatStorageBytes(storageSummary.vaultBlobBytes)})")
+                            }
+                        },
+                        icon = Icons.Outlined.Storage
+                    )
+                }
+
+                item {
+                    ClyroSettingsRow(
+                        title = "Empty Workspace Trash",
+                        subtitle = if (storageSummary.trashedItemsCount > 0) {
+                            "Permanently delete ${storageSummary.trashedItemsCount} trashed item(s) and their attachments"
+                        } else {
+                            "Workspace Trash is currently empty"
+                        },
+                        icon = Icons.Outlined.DeleteSweep,
+                        onClick = { if (storageSummary.trashedItemsCount > 0) onEmptyTrash() }
+                    )
+                }
+            }
+
+            if (onClearSearchHistory != null) {
+                item {
+                    ClyroSettingsRow(
+                        title = "Clear Search History",
+                        subtitle = "Remove all recent local search queries",
+                        icon = Icons.Outlined.History,
+                        onClick = onClearSearchHistory
+                    )
+                }
+            }
+
+            if (storageManagementAvailable) {
+                item {
+                    ClyroSettingsRow(
+                        title = "Delete ordinary workspace data",
+                        subtitle = "Clear clipboard, notes, collections, tags, templates & attachments (Private Vault preserved)",
+                        icon = Icons.Outlined.DeleteSweep,
+                        onClick = onRequestDeleteWorkspace
+                    )
+                }
+            }
+        }
+
         item {
             SettingsSectionLabel(title = "Privacy & About")
         }
@@ -864,12 +992,116 @@ private fun SettingsContent(
 
         item {
             ClyroSettingsRow(
+                title = "Open-source licenses",
+                subtitle = "GNU GPL-3.0 · View third-party library attributions",
+                icon = Icons.Outlined.Description,
+                onClick = onOpenLicenses
+            )
+        }
+
+        item {
+            ClyroSettingsRow(
                 title = "CLYRO v${BuildConfig.VERSION_NAME}",
                 subtitle = "Package ${BuildConfig.APPLICATION_ID} · GNU GPL-3.0",
                 icon = Icons.Outlined.Info
             )
         }
     }
+}
+
+@Composable
+private fun DeleteWorkspaceConfirmationDialog(
+    onConfirmDelete: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var confirmationText by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete ordinary workspace data?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "This permanently deletes all ordinary clipboard entries, notes, collections, tags, templates, workflows, search history, and ordinary attachments. Private Vault contents remain preserved.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedTextField(
+                    value = confirmationText,
+                    onValueChange = { confirmationText = it },
+                    label = { Text("Type DELETE to confirm") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = confirmationText.trim() == "DELETE",
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                onClick = onConfirmDelete
+            ) {
+                Text("Delete")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun OpenSourceLicensesDialog(
+    onDismiss: () -> Unit
+) {
+    val licenses = listOf(
+        "CLYRO (Vyxorix)" to "GNU General Public License v3.0 (GPL-3.0)",
+        "Kotlin & Kotlin Coroutines & Kotlin Serialization" to "Apache License 2.0",
+        "Jetpack Compose BOM & Material 3" to "Apache License 2.0",
+        "AndroidX Core, Activity, Lifecycle, Navigation" to "Apache License 2.0",
+        "AndroidX Room, DataStore, Biometric, WorkManager" to "Apache License 2.0",
+        "Test dependencies (JUnit4 · Robolectric · AndroidX Test)" to "Eclipse Public License 1.0 / MIT / Apache 2.0"
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Open-Source Licenses") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "CLYRO includes zero analytics, ad, or closed-source proprietary SDKs. All third-party runtime libraries are GPL-3.0 compatible:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                licenses.forEach { (component, license) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(text = component, style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = license,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
+}
+
+private fun formatStorageBytes(bytes: Long): String = when {
+    bytes < 1024L -> "$bytes B"
+    bytes < 1024L * 1024L -> "${bytes / 1024L} KB"
+    else -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
 }
 
 @Composable

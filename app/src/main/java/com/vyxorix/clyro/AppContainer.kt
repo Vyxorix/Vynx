@@ -15,6 +15,7 @@ import com.vyxorix.clyro.data.repository.AutomationRepositoryImpl
 import com.vyxorix.clyro.data.repository.BackupRepositoryImpl
 import com.vyxorix.clyro.data.repository.ClipboardRepositoryImpl
 import com.vyxorix.clyro.data.repository.SearchRepositoryImpl
+import com.vyxorix.clyro.data.repository.StorageManagementRepositoryImpl
 import com.vyxorix.clyro.data.repository.UserPreferencesRepositoryImpl
 import com.vyxorix.clyro.data.repository.VaultRepositoryImpl
 import com.vyxorix.clyro.data.repository.WorkspaceAttachmentRepositoryImpl
@@ -24,6 +25,7 @@ import com.vyxorix.clyro.domain.repository.AutomationRepository
 import com.vyxorix.clyro.domain.repository.BackupRepository
 import com.vyxorix.clyro.domain.repository.ClipboardRepository
 import com.vyxorix.clyro.domain.repository.SearchRepository
+import com.vyxorix.clyro.domain.repository.StorageManagementRepository
 import com.vyxorix.clyro.domain.repository.UserPreferencesRepository
 import com.vyxorix.clyro.domain.repository.VaultRepository
 import com.vyxorix.clyro.domain.repository.WorkspaceAttachmentRepository
@@ -49,6 +51,7 @@ interface AppContainer {
     val vaultRepository: VaultRepository
     val workspaceAttachmentRepository: WorkspaceAttachmentRepository
     val backupRepository: BackupRepository
+    val storageManagementRepository: StorageManagementRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -153,6 +156,16 @@ class DefaultAppContainer(context: Context) : AppContainer {
             vaultSessionManager = vaultSessionManager,
             vaultRepository = vaultRepository,
             timeProvider = timeProvider,
+            dispatchers = dispatchers,
+            onWorkspaceMutated = { ClyroWidgetUpdater.refresh(appContext) }
+        )
+    }
+
+    override val storageManagementRepository: StorageManagementRepository by lazy {
+        StorageManagementRepositoryImpl(
+            database = database,
+            workspaceAttachmentsDir = File(appContext.filesDir, "workspace_attachments"),
+            vaultBlobsDir = File(appContext.filesDir, "vault_blobs"),
             dispatchers = dispatchers,
             onWorkspaceMutated = { ClyroWidgetUpdater.refresh(appContext) }
         )

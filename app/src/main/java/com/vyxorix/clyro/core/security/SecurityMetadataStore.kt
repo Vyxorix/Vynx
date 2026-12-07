@@ -40,13 +40,22 @@ class FileSecurityMetadataStore(
         encodeDefaults = true
     }
 
+    private var loadedFromDisk = false
+    private var cachedMetadata: VaultSecurityMetadata? = null
+
     @Synchronized
     override fun load(): VaultSecurityMetadata? {
-        if (!metadataFile.exists()) return null
-        return runCatching {
+        if (loadedFromDisk) return cachedMetadata
+        loadedFromDisk = true
+        if (!metadataFile.exists()) {
+            cachedMetadata = null
+            return null
+        }
+        cachedMetadata = runCatching {
             val raw = metadataFile.readText(Charsets.UTF_8)
             json.decodeFromString(VaultSecurityMetadata.serializer(), raw)
         }.getOrNull()
+        return cachedMetadata
     }
 
     @Synchronized
@@ -62,10 +71,14 @@ class FileSecurityMetadataStore(
             metadataFile.writeText(encoded, Charsets.UTF_8)
             tempFile.delete()
         }
+        cachedMetadata = metadata
+        loadedFromDisk = true
     }
 
     @Synchronized
     override fun clear() {
+        cachedMetadata = null
+        loadedFromDisk = true
         if (metadataFile.exists()) {
             metadataFile.delete()
         }

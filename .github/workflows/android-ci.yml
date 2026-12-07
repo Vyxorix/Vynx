@@ -50,11 +50,21 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
 
+      - name: Build Release APK
+        run: gradle assembleRelease --stacktrace
+
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: clyro-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Release APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: clyro-release-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
       - name: Upload test and lint reports

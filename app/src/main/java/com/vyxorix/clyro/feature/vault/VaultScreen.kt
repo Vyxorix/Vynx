@@ -1,8 +1,6 @@
 package com.vyxorix.clyro.feature.vault
 
-import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +68,11 @@ import com.vyxorix.clyro.domain.model.ContentType
 import com.vyxorix.clyro.domain.model.VaultItem
 import com.vyxorix.clyro.domain.model.VaultLockState
 import com.vyxorix.clyro.platform.clipboard.AndroidClipboardHelper
+import com.vyxorix.clyro.platform.files.SafUriReader
 import com.vyxorix.clyro.platform.security.BiometricPromptHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun VaultScreen(
@@ -91,15 +94,32 @@ fun VaultScreen(
     var pendingExportJson by remember { mutableStateOf<String?>(null) }
     var pendingImportFileJson by remember { mutableStateOf<String?>(null) }
 
-    val importAttachmentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
+    val scope = rememberCoroutineScope()
+    val handlePickedVaultUri: (Uri?) -> Unit = { uri ->
         if (uri != null) {
-            readUriAttachment(context, uri)?.let { (fileName, mimeType, bytes) ->
-                viewModel.importAttachment(fileName, mimeType, bytes)
-            } ?: viewModel.notifyMessage("Unable to read selected file.")
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        SafUriReader.readBounded(context, uri)
+                    }
+                }.onSuccess { payload ->
+                    viewModel.importAttachment(payload.fileName, payload.mimeType, payload.bytes)
+                }.onFailure { err ->
+                    viewModel.notifyMessage(err.message ?: "Unable to read selected file.")
+                }
+            }
         }
     }
+
+    val importAttachmentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = handlePickedVaultUri
+    )
+
+    val fallbackVaultGetContentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+        onResult = handlePickedVaultUri
+    )
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -216,7 +236,15 @@ fun VaultScreen(
                 OutlinedButton(
                     onClick = {
                         viewModel.suppressNextBackgroundAutoLock()
-                        importAttachmentLauncher.launch(arrayOf("image/*", "application/pdf", "text/*", "application/*"))
+                        val launched = runCatching {
+                            importAttachmentLauncher.launch(arrayOf("image/*", "application/pdf", "text/*", "application/*"))
+                        }.isSuccess
+                        if (!launched) {
+                            val fallback = runCatching { fallbackVaultGetContentLauncher.launch("*/*") }.isSuccess
+                            if (!fallback) {
+                                viewModel.notifyMessage("No compatible file picker app is available on this device.")
+                            }
+                        }
                     }
                 ) {
                     Icon(Icons.Outlined.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -536,22 +564,3 @@ private fun VaultItemCard(
         }
     }
 }
-
-private fun readUriAttachment(
-    context: Context,
-    uri: Uri
-): Triple<String, String, ByteArray>? = runCatching {
-    val resolver = context.contentResolver
-    val mimeType = resolver.getType(uri) ?: "application/octet-stream"
-    var displayName = "attachment"
-    resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst()) {
-            val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (idx >= 0) {
-                displayName = cursor.getString(idx) ?: displayName
-            }
-        }
-    }
-    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-    Triple(displayName, mimeType, bytes)
-}.getOrNull()

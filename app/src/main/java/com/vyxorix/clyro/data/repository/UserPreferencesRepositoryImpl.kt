@@ -7,16 +7,31 @@ import com.vyxorix.clyro.domain.model.UserPreferences
 import com.vyxorix.clyro.domain.model.VaultEntryLocation
 import com.vyxorix.clyro.domain.model.VaultGestureShortcut
 import com.vyxorix.clyro.domain.repository.UserPreferencesRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.shareIn
 
 /**
- * DataStore-backed implementation of [UserPreferencesRepository].
+ * DataStore-backed implementation of [UserPreferencesRepository] using a single shared stream
+ * so all ViewModels share cached decoded preferences without redundant disk/protobuf work.
  */
 class UserPreferencesRepositoryImpl(
     private val dataStore: UserPreferencesDataStore
 ) : UserPreferencesRepository {
 
+    private val sharedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override val userPreferences: Flow<UserPreferences> = dataStore.preferences
+        .distinctUntilChanged()
+        .shareIn(
+            scope = sharedScope,
+            started = SharingStarted.WhileSubscribed(30_000),
+            replay = 1
+        )
 
     override suspend fun setThemeMode(themeMode: ThemeMode) {
         dataStore.setThemeMode(themeMode)

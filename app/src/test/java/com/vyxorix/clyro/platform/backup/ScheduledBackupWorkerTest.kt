@@ -17,6 +17,7 @@ import com.vyxorix.clyro.data.repository.AutomationRepositoryImpl
 import com.vyxorix.clyro.data.repository.BackupRepositoryImpl
 import com.vyxorix.clyro.data.repository.ClipboardRepositoryImpl
 import com.vyxorix.clyro.data.repository.SearchRepositoryImpl
+import com.vyxorix.clyro.data.repository.StorageManagementRepositoryImpl
 import com.vyxorix.clyro.data.repository.VaultRepositoryImpl
 import com.vyxorix.clyro.data.repository.WorkspaceAttachmentRepositoryImpl
 import com.vyxorix.clyro.data.repository.WorkspaceOrganizationRepositoryImpl
@@ -106,6 +107,9 @@ class ScheduledBackupWorkerTest {
                 database, attachmentsDir, timeProvider, dispatchers
             )
             override val backupRepository = backupRepo
+            override val storageManagementRepository = StorageManagementRepositoryImpl(
+                database, attachmentsDir, tempFolder.newFolder("w_vault_blobs_storage"), dispatchers
+            )
         }
         app.setAppContainerForTest(testContainer)
     }

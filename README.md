@@ -1,25 +1,35 @@
 # CLYRO
 
-**CLYRO** is a free, open-source, offline-first, privacy-first personal productivity workspace and private Vault for Android (`com.vyxorix.clyro`), built with Kotlin, Jetpack Compose, and Material 3 under the GNU GPL-3.0 license.
+**CLYRO** (`com.vyxorix.clyro`) is a free, open-source, offline-first, privacy-first personal productivity workspace and encrypted Private Vault for Android, built with Kotlin, Jetpack Compose, and Material 3 under **GNU GPL-3.0**.
 
 ## Core Principles
-- **Offline-first & private:** No accounts, no cloud dependencies, no analytics, no telemetry, and no advertising SDKs.
-- **No unnecessary permissions:** No `INTERNET` permission.
-- **Reliable local persistence:** Room database with versioned schemas and DataStore preferences.
+- **Offline-first & zero network:** No `INTERNET` permission, no accounts, no cloud dependencies, no analytics, no telemetry, and no advertising SDKs.
+- **Explicit clipboard policy:** Clipboard capture operates 100% manually in the foreground (Paste/Capture actions, manual entry, or Android Share Sheet) — zero hidden background clipboard listeners.
+- **Real cryptographic isolation:** Private Vault notes, snippets, and attachments are encrypted with `AES/GCM/NoPadding` (256-bit keys) in dedicated storage isolated from standard search, recents, and home widgets.
 
-## Current Status
-- **Phase 1 (Core Application):** Foundational application shell, Material 3 design system (dark `#0B0B0F` / warm amber `#FFB020`, light, and system themes), 5-tab navigation + Settings, Room v1 database foundation, DataStore preferences, and GitHub Actions CI.
-- **Phase 2 (Clipboard Engine):** Manual capture, foreground system clipboard capture, Share Sheet (`ACTION_SEND` `text/plain`) intake, clipboard history with History/Pinned/Favorites/Archive/Trash views, inline search/collection/tag filtering, item editing/copy/share, duplicate detection, configurable retention, and recoverable deletion.
-- **Phase 3 (Notes & Organization):** Notes (plain text, Markdown with live preview, rich text), code snippets with language metadata, crash-safe autosave, nested collections with custom colors/icons and safe non-destructive deletion, tag management, bulk organization actions, and Room schema migration (`v1 -> v2`).
+## Features (v0.1.0)
+- **Home Dashboard & Organization:** Overview metrics, customizable pinned/recent/favorite sections, nested collections with colors & icons, non-destructive collection deletion, tag management, and bulk actions.
+- **Clipboard Engine:** Manual & foreground clipboard capture, Share Sheet intake (`ACTION_SEND` / `ACTION_SEND_MULTIPLE` for text, URLs, and non-video files), duplicate detection, configurable retention, and Trash recovery.
+- **Notes, Markdown & Code Snippets:** Plain text, Markdown live preview, code snippets with language labels, crash-safe debounced + lifecycle autosave, and local document/image attachments (`FileProvider`).
+- **Universal Search:** Room FTS4 (`unicode61`) + metadata search across ordinary workspace items, collections, tags, and templates, with history and combined filters. Vault items are strictly excluded.
+- **Offline Text Toolkit, Templates & Workflows:** JSON format/validate/minify, Case Converter, Whitespace Cleanup, Word/Char Counter, URL/Base64/SHA-256, Regex Tester, Markdown preview, `{{variable}}` templates, and multi-step local workflows.
+- **App Lock & Private Vault:** Password/PIN + optional `AndroidKeyStore` biometric key wrapping, progressive cooldown, inactivity & background auto-lock, `FLAG_SECURE`, and isolated `vault_items` / `vault_blobs`.
+- **Backup, Restore & Android Integration:** Authenticated `.clyrobak` & portable `.zip` exports with SHA-256 verification, non-mutating restore preview + conflict strategies (`Skip`, `Replace`, `Keep both`), WorkManager scheduled folder backups, Home Screen Widget, and App Shortcuts.
 
-## Building & Testing
-Builds, Android lint, unit tests, and debug APKs are built via GitHub Actions (`.github/workflows/android-ci.yml`):
-- Minimum Android API: **26** (Android 8.0)
-- Compile SDK: **37** / Target SDK: **36**
-- Build commands:
-  ```bash
-  gradle testDebugUnitTest lintDebug assembleDebug
-  ```
+## Building & CI Verification
+CLYRO targets Android API **26–36** (`compileSdk = 37`, JDK 17, Gradle 9.6.0). All builds, lint, unit/Robolectric tests, and release/debug APKs are validated via `.github/workflows/android-ci.yml`:
+```bash
+gradle testDebugUnitTest --stacktrace
+gradle lintDebug --stacktrace
+gradle compileDebugAndroidTestKotlin --stacktrace
+gradle assembleDebug --stacktrace
+gradle assembleRelease --stacktrace
+```
+
+## Documentation
+- [User Guide](docs/USER-GUIDE.md)
+- [Vault Security Architecture & Review](docs/VAULT-SECURITY-REVIEW.md)
+- [Release Notes (v0.1.0)](docs/RELEASE-NOTES-v0.1.0.md)
 
 ## License
-Licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE).

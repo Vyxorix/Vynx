@@ -51,4 +51,10 @@ interface AutomationDao {
 
     @Query("SELECT * FROM workflows ORDER BY updated_at DESC")
     suspend fun getAllWorkflowsSnapshot(): List<WorkflowEntity>
+
+    @Query("DELETE FROM templates")
+    suspend fun deleteAllTemplates()
+
+    @Query("DELETE FROM workflows")
+    suspend fun deleteAllWorkflows()
 }

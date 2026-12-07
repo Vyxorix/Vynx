@@ -1,8 +1,7 @@
 package com.vyxorix.clyro
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -38,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -70,6 +70,7 @@ import com.vyxorix.clyro.domain.repository.AutomationRepository
 import com.vyxorix.clyro.domain.repository.BackupRepository
 import com.vyxorix.clyro.domain.repository.ClipboardRepository
 import com.vyxorix.clyro.domain.repository.SearchRepository
+import com.vyxorix.clyro.domain.repository.StorageManagementRepository
 import com.vyxorix.clyro.domain.repository.UserPreferencesRepository
 import com.vyxorix.clyro.domain.repository.VaultRepository
 import com.vyxorix.clyro.domain.repository.WorkspaceAttachmentRepository
@@ -102,7 +103,47 @@ import com.vyxorix.clyro.platform.security.BiometricPromptHelper
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+fun ClyroApp(
+    container: AppContainer,
+    pendingSharedText: SharedTextPayload? = null,
+    onSharedTextConsumed: () -> Unit = {},
+    pendingSharedIntake: SharedIntakePayload? = null,
+    onSharedIntakeConsumed: () -> Unit = {},
+    pendingQuickAction: ClyroQuickAction? = null,
+    onQuickActionConsumed: () -> Unit = {},
+    pendingOpenItem: WidgetItemOpenRequest? = null,
+    onOpenItemConsumed: () -> Unit = {},
+    onSecureWindowRequiredChanged: (Boolean) -> Unit = {},
+    navController: NavHostController = rememberNavController()
+) {
+    ClyroAppContent(
+        workspaceRepositoryProvider = { container.workspaceRepository },
+        clipboardRepositoryProvider = { container.clipboardRepository },
+        organizationRepositoryProvider = { container.organizationRepository },
+        searchRepositoryProvider = { container.searchRepository },
+        automationRepositoryProvider = { container.automationRepository },
+        vaultSessionManager = container.vaultSessionManager,
+        vaultRepositoryProvider = { container.vaultRepository },
+        preferencesRepository = container.userPreferencesRepository,
+        workspaceAttachmentRepositoryProvider = { container.workspaceAttachmentRepository },
+        backupRepositoryProvider = { container.backupRepository },
+        storageManagementRepositoryProvider = { container.storageManagementRepository },
+        timeProviderProvider = { container.timeProvider },
+        dispatchersProvider = { container.dispatchers },
+        pendingSharedText = pendingSharedText,
+        onSharedTextConsumed = onSharedTextConsumed,
+        pendingSharedIntake = pendingSharedIntake,
+        onSharedIntakeConsumed = onSharedIntakeConsumed,
+        pendingQuickAction = pendingQuickAction,
+        onQuickActionConsumed = onQuickActionConsumed,
+        pendingOpenItem = pendingOpenItem,
+        onOpenItemConsumed = onOpenItemConsumed,
+        onSecureWindowRequiredChanged = onSecureWindowRequiredChanged,
+        navController = navController
+    )
+}
+
 @Composable
 fun ClyroApp(
     workspaceRepository: WorkspaceRepository,
@@ -115,6 +156,7 @@ fun ClyroApp(
     preferencesRepository: UserPreferencesRepository,
     workspaceAttachmentRepository: WorkspaceAttachmentRepository? = null,
     backupRepository: BackupRepository? = null,
+    storageManagementRepository: StorageManagementRepository? = null,
     timeProvider: TimeProvider = SystemTimeProvider(),
     dispatchers: DispatcherProvider = DefaultDispatcherProvider(),
     pendingSharedText: SharedTextPayload? = null,
@@ -128,25 +170,82 @@ fun ClyroApp(
     onSecureWindowRequiredChanged: (Boolean) -> Unit = {},
     navController: NavHostController = rememberNavController()
 ) {
+    ClyroAppContent(
+        workspaceRepositoryProvider = { workspaceRepository },
+        clipboardRepositoryProvider = { clipboardRepository },
+        organizationRepositoryProvider = { organizationRepository },
+        searchRepositoryProvider = { searchRepository },
+        automationRepositoryProvider = { automationRepository },
+        vaultSessionManager = vaultSessionManager,
+        vaultRepositoryProvider = { vaultRepository },
+        preferencesRepository = preferencesRepository,
+        workspaceAttachmentRepositoryProvider = { workspaceAttachmentRepository },
+        backupRepositoryProvider = { backupRepository },
+        storageManagementRepositoryProvider = { storageManagementRepository },
+        timeProviderProvider = { timeProvider },
+        dispatchersProvider = { dispatchers },
+        pendingSharedText = pendingSharedText,
+        onSharedTextConsumed = onSharedTextConsumed,
+        pendingSharedIntake = pendingSharedIntake,
+        onSharedIntakeConsumed = onSharedIntakeConsumed,
+        pendingQuickAction = pendingQuickAction,
+        onQuickActionConsumed = onQuickActionConsumed,
+        pendingOpenItem = pendingOpenItem,
+        onOpenItemConsumed = onOpenItemConsumed,
+        onSecureWindowRequiredChanged = onSecureWindowRequiredChanged,
+        navController = navController
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+private fun ClyroAppContent(
+    workspaceRepositoryProvider: () -> WorkspaceRepository,
+    clipboardRepositoryProvider: () -> ClipboardRepository,
+    organizationRepositoryProvider: () -> WorkspaceOrganizationRepository,
+    searchRepositoryProvider: () -> SearchRepository,
+    automationRepositoryProvider: () -> AutomationRepository,
+    vaultSessionManager: VaultSessionManager,
+    vaultRepositoryProvider: () -> VaultRepository,
+    preferencesRepository: UserPreferencesRepository,
+    workspaceAttachmentRepositoryProvider: () -> WorkspaceAttachmentRepository?,
+    backupRepositoryProvider: () -> BackupRepository?,
+    storageManagementRepositoryProvider: () -> StorageManagementRepository?,
+    timeProviderProvider: () -> TimeProvider,
+    dispatchersProvider: () -> DispatcherProvider,
+    pendingSharedText: SharedTextPayload?,
+    onSharedTextConsumed: () -> Unit,
+    pendingSharedIntake: SharedIntakePayload?,
+    onSharedIntakeConsumed: () -> Unit,
+    pendingQuickAction: ClyroQuickAction?,
+    onQuickActionConsumed: () -> Unit,
+    pendingOpenItem: WidgetItemOpenRequest?,
+    onOpenItemConsumed: () -> Unit,
+    onSecureWindowRequiredChanged: (Boolean) -> Unit,
+    navController: NavHostController
+) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
+    val hostViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val scope = rememberCoroutineScope()
 
     val preferences by preferencesRepository.userPreferences
         .collectAsStateWithLifecycle(initialValue = UserPreferences())
+    val vaultLockState by vaultSessionManager.lockState
+        .collectAsStateWithLifecycle()
 
-    val vaultViewModel: VaultViewModel = viewModel(
-        factory = VaultViewModel.Factory(
-            sessionManager = vaultSessionManager,
-            vaultRepository = vaultRepository,
-            organizationRepository = organizationRepository,
-            preferencesRepository = preferencesRepository,
-            dispatchers = dispatchers
+    val resolveVaultViewModel: @Composable () -> VaultViewModel = {
+        viewModel(
+            viewModelStoreOwner = hostViewModelStoreOwner,
+            factory = VaultViewModel.Factory(
+                sessionManager = vaultSessionManager,
+                vaultRepository = vaultRepositoryProvider(),
+                organizationRepository = organizationRepositoryProvider(),
+                preferencesRepository = preferencesRepository,
+                dispatchers = dispatchersProvider()
+            )
         )
-    )
-    val vaultState by vaultViewModel.uiState.collectAsStateWithLifecycle()
-    val encryptedVaultCount by vaultRepository.observeEncryptedCount()
-        .collectAsStateWithLifecycle(initialValue = 0)
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     var openManualCaptureOnClipboard by remember { mutableStateOf(false) }
@@ -157,12 +256,14 @@ fun ClyroApp(
     val isVaultRoute = currentDestination?.hasRoute(ClyroRoute.Vault::class) == true
     val isNoteEditorRoute = currentDestination?.hasRoute(ClyroRoute.NoteEditor::class) == true
 
-    val appLockedByGate = preferences.appLockEnabled && vaultState.lockState != VaultLockState.UNLOCKED
+    val appLockedByGate = preferences.appLockEnabled && vaultLockState != VaultLockState.UNLOCKED
     LaunchedEffect(appLockedByGate, isVaultRoute, preferences.secureScreenInVault) {
         onSecureWindowRequiredChanged(appLockedByGate || (isVaultRoute && preferences.secureScreenInVault))
     }
 
     if (appLockedByGate) {
+        val vaultViewModel = resolveVaultViewModel()
+        val vaultState by vaultViewModel.uiState.collectAsStateWithLifecycle()
         val biometricReady = activity != null &&
             preferences.biometricUnlockEnabled &&
             vaultState.hasBiometricKeyWrapped &&
@@ -291,24 +392,26 @@ fun ClyroApp(
         onOpenItemConsumed()
     }
 
-    val collectionsForShare by organizationRepository.observeCollectionSummaries()
-        .collectAsStateWithLifecycle(initialValue = emptyList())
     var waitingForVaultUnlock by remember(pendingSharedIntake) { mutableStateOf(false) }
 
-    LaunchedEffect(vaultState.lockState, waitingForVaultUnlock) {
-        if (waitingForVaultUnlock && vaultState.lockState == VaultLockState.UNLOCKED) {
+    LaunchedEffect(vaultLockState, waitingForVaultUnlock) {
+        if (waitingForVaultUnlock && vaultLockState == VaultLockState.UNLOCKED) {
             waitingForVaultUnlock = false
         }
     }
 
     if (pendingSharedIntake != null && !waitingForVaultUnlock) {
+        val orgRepo = remember { organizationRepositoryProvider() }
+        val collectionsForShare by remember(orgRepo) {
+            orgRepo.observeCollectionSummaries()
+        }.collectAsStateWithLifecycle(initialValue = emptyList())
         ShareIntakeSheet(
             payload = pendingSharedIntake,
             collections = collectionsForShare.map { it.collection },
-            vaultUnlocked = vaultState.lockState == VaultLockState.UNLOCKED,
+            vaultUnlocked = vaultLockState == VaultLockState.UNLOCKED,
             onSave = { destination, title, text, collectionId, saveAsUrl ->
                 if (destination == ShareDestination.PRIVATE_VAULT &&
-                    vaultState.lockState != VaultLockState.UNLOCKED
+                    vaultLockState != VaultLockState.UNLOCKED
                 ) {
                     waitingForVaultUnlock = true
                     openVault()
@@ -321,7 +424,7 @@ fun ClyroApp(
                     runCatching {
                         when (destination) {
                             ShareDestination.CLIPBOARD -> {
-                                clipboardRepository.captureText(
+                                clipboardRepositoryProvider().captureText(
                                     text = text,
                                     title = title.ifBlank { null },
                                     source = CaptureSource.SHARE_SHEET,
@@ -334,8 +437,10 @@ fun ClyroApp(
                                 } else {
                                     ContentType.NOTE
                                 }
+                                val attRepo = workspaceAttachmentRepositoryProvider()
+                                val ioDispatcher = dispatchersProvider().io
                                 if (text.isNotBlank()) {
-                                    val savedId = organizationRepository.saveNoteOrSnippet(
+                                    val savedId = orgRepo.saveNoteOrSnippet(
                                         id = null,
                                         title = title,
                                         content = text,
@@ -347,11 +452,11 @@ fun ClyroApp(
                                     )
                                     for (file in pendingSharedIntake.files) {
                                         val uri = Uri.parse(file.uriString)
-                                        val bytes = withContext(dispatchers.io) {
+                                        val bytes = withContext(ioDispatcher) {
                                             context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                                         }
                                         if (bytes != null) {
-                                            workspaceAttachmentRepository?.attachBytesToItem(
+                                            attRepo?.attachBytesToItem(
                                                 itemId = savedId,
                                                 fileName = file.fileName,
                                                 mimeType = file.mimeType,
@@ -362,11 +467,11 @@ fun ClyroApp(
                                 } else {
                                     for (file in pendingSharedIntake.files) {
                                         val uri = Uri.parse(file.uriString)
-                                        val bytes = withContext(dispatchers.io) {
+                                        val bytes = withContext(ioDispatcher) {
                                             context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                                         }
                                         if (bytes != null) {
-                                            workspaceAttachmentRepository?.saveSharedFileAsNewItem(
+                                            attRepo?.saveSharedFileAsNewItem(
                                                 title = title.ifBlank { null },
                                                 fileName = file.fileName,
                                                 mimeType = file.mimeType,
@@ -378,8 +483,10 @@ fun ClyroApp(
                                 }
                             }
                             ShareDestination.PRIVATE_VAULT -> {
+                                val vaultRepo = vaultRepositoryProvider()
+                                val ioDispatcher = dispatchersProvider().io
                                 if (text.isNotBlank()) {
-                                    vaultRepository.saveVaultItem(
+                                    vaultRepo.saveVaultItem(
                                         id = null,
                                         title = title,
                                         textContent = text,
@@ -391,11 +498,11 @@ fun ClyroApp(
                                 }
                                 for (file in pendingSharedIntake.files) {
                                     val uri = Uri.parse(file.uriString)
-                                    val bytes = withContext(dispatchers.io) {
+                                    val bytes = withContext(ioDispatcher) {
                                         context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                                     }
                                     if (bytes != null) {
-                                        vaultRepository.importVaultAttachment(
+                                        vaultRepo.importVaultAttachment(
                                             fileName = file.fileName,
                                             mimeType = file.mimeType,
                                             bytes = bytes,
@@ -510,18 +617,19 @@ fun ClyroApp(
         NavHost(
             navController = navController,
             startDestination = ClyroRoute.Home,
-            enterTransition = { fadeIn(animationSpec = tween(90)) },
-            exitTransition = { fadeOut(animationSpec = tween(90)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(90)) },
-            popExitTransition = { fadeOut(animationSpec = tween(90)) },
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
             composable<ClyroRoute.Home> {
                 val homeViewModel: HomeViewModel = viewModel(
+                    viewModelStoreOwner = hostViewModelStoreOwner,
                     factory = HomeViewModel.Factory(
-                        workspaceRepository = workspaceRepository,
+                        workspaceRepository = workspaceRepositoryProvider(),
                         preferencesRepository = preferencesRepository
                     )
                 )
@@ -552,8 +660,9 @@ fun ClyroApp(
 
             composable<ClyroRoute.Clipboard> {
                 val clipboardViewModel: ClipboardViewModel = viewModel(
+                    viewModelStoreOwner = hostViewModelStoreOwner,
                     factory = ClipboardViewModel.Factory(
-                        clipboardRepository = clipboardRepository,
+                        clipboardRepository = clipboardRepositoryProvider(),
                         preferencesRepository = preferencesRepository
                     )
                 )
@@ -569,8 +678,9 @@ fun ClyroApp(
 
             composable<ClyroRoute.Collections> {
                 val collectionsViewModel: CollectionsViewModel = viewModel(
+                    viewModelStoreOwner = hostViewModelStoreOwner,
                     factory = CollectionsViewModel.Factory(
-                        organizationRepository = organizationRepository,
+                        organizationRepository = organizationRepositoryProvider(),
                         preferencesRepository = preferencesRepository
                     )
                 )
@@ -598,16 +708,19 @@ fun ClyroApp(
             }
 
             composable<ClyroRoute.Tools> {
+                val orgRepo = organizationRepositoryProvider()
                 val toolsViewModel: ToolsViewModel = viewModel(
+                    viewModelStoreOwner = hostViewModelStoreOwner,
                     factory = ToolsViewModel.Factory(
-                        organizationRepository = organizationRepository,
-                        dispatchers = dispatchers
+                        organizationRepository = orgRepo,
+                        dispatchers = dispatchersProvider()
                     )
                 )
                 val automationViewModel: AutomationViewModel = viewModel(
+                    viewModelStoreOwner = hostViewModelStoreOwner,
                     factory = AutomationViewModel.Factory(
-                        automationRepository = automationRepository,
-                        organizationRepository = organizationRepository
+                        automationRepository = automationRepositoryProvider(),
+                        organizationRepository = orgRepo
                     )
                 )
                 ToolsScreen(
@@ -619,8 +732,9 @@ fun ClyroApp(
 
             composable<ClyroRoute.Search> {
                 val searchViewModel: SearchViewModel = viewModel(
+                    viewModelStoreOwner = hostViewModelStoreOwner,
                     factory = SearchViewModel.Factory(
-                        searchRepository = searchRepository,
+                        searchRepository = searchRepositoryProvider(),
                         preferencesRepository = preferencesRepository
                     )
                 )
@@ -640,6 +754,7 @@ fun ClyroApp(
             }
 
             composable<ClyroRoute.Vault> {
+                val vaultViewModel = resolveVaultViewModel()
                 VaultScreen(
                     viewModel = vaultViewModel,
                     onShowSnackbar = showAppSnackbar
@@ -650,29 +765,41 @@ fun ClyroApp(
                 val settingsViewModel: SettingsViewModel = viewModel(
                     factory = SettingsViewModel.Factory(preferencesRepository)
                 )
-                val backupViewModel: BackupViewModel? = backupRepository?.let { repo ->
+                val backupViewModel: BackupViewModel? = backupRepositoryProvider()?.let { repo ->
                     viewModel(
                         factory = BackupViewModel.Factory(
                             backupRepository = repo,
                             preferencesRepository = preferencesRepository,
-                            timeProvider = timeProvider,
-                            dispatchers = dispatchers
+                            timeProvider = timeProviderProvider(),
+                            dispatchers = dispatchersProvider()
                         )
                     )
                 }
+                val vaultRepo = remember { vaultRepositoryProvider() }
+                val encryptedVaultCount by remember(vaultRepo) {
+                    vaultRepo.observeEncryptedCount()
+                }.collectAsStateWithLifecycle(initialValue = 0)
+                val vaultViewModel = resolveVaultViewModel()
                 val biometricSupported = remember(context) {
                     BiometricPromptHelper.isStrongBiometricAvailable(context)
                 }
                 SettingsScreen(
                     viewModel = settingsViewModel,
                     backupViewModel = backupViewModel,
-                    isVaultConfigured = vaultState.lockState != VaultLockState.UNCONFIGURED,
-                    isVaultUnlocked = vaultState.lockState == VaultLockState.UNLOCKED,
+                    storageManagementRepository = storageManagementRepositoryProvider(),
+                    onClearSearchHistory = {
+                        scope.launch {
+                            searchRepositoryProvider().clearSearchHistory()
+                            snackbarHostState.showSnackbar("Search history cleared")
+                        }
+                    },
+                    isVaultConfigured = vaultLockState != VaultLockState.UNCONFIGURED,
+                    isVaultUnlocked = vaultLockState == VaultLockState.UNLOCKED,
                     vaultItemCount = encryptedVaultCount,
                     biometricSupported = biometricSupported,
                     onOpenVault = openVault,
                     onEnableBiometric = {
-                        if (vaultState.lockState != VaultLockState.UNLOCKED) {
+                        if (vaultLockState != VaultLockState.UNLOCKED) {
                             scope.launch {
                                 snackbarHostState.showSnackbar("Unlock Vault first to enroll biometrics")
                             }
@@ -722,9 +849,9 @@ fun ClyroApp(
                         itemId = route.itemId,
                         initialContentType = initialType,
                         initialCollectionId = route.initialCollectionId,
-                        organizationRepository = organizationRepository,
-                        clipboardRepository = clipboardRepository,
-                        attachmentRepository = workspaceAttachmentRepository
+                        organizationRepository = organizationRepositoryProvider(),
+                        clipboardRepository = clipboardRepositoryProvider(),
+                        attachmentRepository = workspaceAttachmentRepositoryProvider()
                     )
                 )
                 NoteEditorScreen(
@@ -732,6 +859,9 @@ fun ClyroApp(
                     onNavigateBack = {
                         ClyroWidgetUpdater.refresh(context)
                         navController.popBackStack()
+                    },
+                    onBeforeExternalPicker = {
+                        vaultSessionManager.suppressNextBackgroundAutoLock()
                     }
                 )
             }
