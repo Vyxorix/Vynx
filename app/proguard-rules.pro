@@ -1,4 +1,4 @@
-# CLYRO ProGuard / R8 Rules (GNU GPL-3.0)
+# VYNX ProGuard / R8 Rules (GNU GPL-3.0)
 
 # Preserve Room databases, entities, DAOs, and migrations
 -keep class * extends androidx.room.RoomDatabase
@@ -10,17 +10,17 @@
 -keepattributes *Annotation*,InnerClasses
 -dontnote kotlinx.serialization.SerializationKt
 -keep @kotlinx.serialization.Serializable class * { *; }
--keep,includedescriptorclasses class com.vyxorix.clyro.**$$serializer { *; }
--keepclassmembers class com.vyxorix.clyro.** {
+-keep,includedescriptorclasses class com.vyxorix.vynx.**$$serializer { *; }
+-keepclassmembers class com.vyxorix.vynx.** {
     *** Companion;
 }
--keepclasseswithmembers class com.vyxorix.clyro.** {
+-keepclasseswithmembers class com.vyxorix.vynx.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 
 # Preserve WorkManager workers and AppWidget receivers
--keep class com.vyxorix.clyro.platform.backup.ScheduledBackupWorker { *; }
--keep class com.vyxorix.clyro.platform.widget.ClyroWorkspaceWidgetProvider { *; }
+-keep class com.vyxorix.vynx.platform.backup.ScheduledBackupWorker { *; }
+-keep class com.vyxorix.vynx.platform.widget.VynxWorkspaceWidgetProvider { *; }
 -keep class * extends androidx.work.CoroutineWorker { *; }
 
 # Preserve AndroidX BiometricPrompt callbacks

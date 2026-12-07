@@ -1,6 +1,6 @@
-# CLYRO
+# VYNX
 
-**CLYRO** (`com.vyxorix.clyro`) is a free, open-source, offline-first, privacy-first personal productivity workspace and encrypted Private Vault for Android, built with Kotlin, Jetpack Compose, and Material 3 under **GNU GPL-3.0**.
+**VYNX** (`com.vyxorix.vynx`) is a free, open-source, offline-first, privacy-first personal productivity workspace and encrypted Private Vault for Android, built with Kotlin, Jetpack Compose, and Material 3 under **GNU GPL-3.0**.
 
 ## Core Principles
 - **Offline-first & zero network:** No `INTERNET` permission, no accounts, no cloud dependencies, no analytics, no telemetry, and no advertising SDKs.
@@ -14,10 +14,10 @@
 - **Universal Search:** Room FTS4 (`unicode61`) + metadata search across ordinary workspace items, collections, tags, and templates, with history and combined filters. Vault items are strictly excluded.
 - **Offline Text Toolkit, Templates & Workflows:** JSON format/validate/minify, Case Converter, Whitespace Cleanup, Word/Char Counter, URL/Base64/SHA-256, Regex Tester, Markdown preview, `{{variable}}` templates, and multi-step local workflows.
 - **App Lock & Private Vault:** Password/PIN + optional `AndroidKeyStore` biometric key wrapping, progressive cooldown, inactivity & background auto-lock, `FLAG_SECURE`, and isolated `vault_items` / `vault_blobs`.
-- **Backup, Restore & Android Integration:** Authenticated `.clyrobak` & portable `.zip` exports with SHA-256 verification, non-mutating restore preview + conflict strategies (`Skip`, `Replace`, `Keep both`), WorkManager scheduled folder backups, Home Screen Widget, and App Shortcuts.
+- **Backup, Restore & Android Integration:** Authenticated `.vynxbak` & portable `.zip` exports with SHA-256 verification, non-mutating restore preview + conflict strategies (`Skip`, `Replace`, `Keep both`), WorkManager scheduled folder backups, Home Screen Widget, and App Shortcuts.
 
 ## Building & CI Verification
-CLYRO targets Android API **26–36** (`compileSdk = 37`, JDK 17, Gradle 9.6.0). All builds, lint, unit/Robolectric tests, and release/debug APKs are validated via `.github/workflows/android-ci.yml`:
+VYNX targets Android API **26–37** (`compileSdk = 37`, `targetSdk = 37`, JDK 17, Gradle 9.6.0). All builds, lint, unit/Robolectric tests, and release/debug APKs are validated via `.github/workflows/android-ci.yml`:
 ```bash
 gradle testDebugUnitTest --stacktrace
 gradle lintDebug --stacktrace

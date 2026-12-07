@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- CLYRO is offline-first: no INTERNET permission is declared. -->
+    <!-- VYNX is offline-first: no INTERNET permission is declared. -->
 
     <queries>
         <intent>
@@ -15,7 +15,7 @@
     </queries>
 
     <application
-        android:name=".ClyroApplication"
+        android:name=".VynxApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -23,13 +23,13 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Clyro">
+        android:theme="@style/Theme.Vynx">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Clyro.Splash"
+            android:theme="@style/Theme.Vynx.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -81,7 +81,7 @@
         </provider>
 
         <receiver
-            android:name=".platform.widget.ClyroWorkspaceWidgetProvider"
+            android:name=".platform.widget.VynxWorkspaceWidgetProvider"
             android:exported="true"
             android:label="@string/app_name">
             <intent-filter>
@@ -89,7 +89,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/clyro_widget_info" />
+                android:resource="@xml/vynx_widget_info" />
         </receiver>
     </application>
 

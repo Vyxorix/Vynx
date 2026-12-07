@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CLYRO</string>
+    <string name="app_name">VYNX</string>
     <string name="widget_workspace_description">Quick capture, notes, search, and recent ordinary workspace items (Private Vault is never shown).</string>
     <string name="widget_action_capture">Capture</string>
     <string name="widget_action_note">New Note</string>

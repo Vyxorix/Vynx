@@ -6,6 +6,7 @@ build/
 
 # Local configuration & secrets
 local.properties
+key.properties
 *.keystore
 *.jks
 *.p12

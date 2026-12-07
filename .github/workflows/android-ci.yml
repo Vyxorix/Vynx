@@ -90,14 +90,14 @@ jobs:
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: clyro-debug-apk
+          name: vynx-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
       - name: Upload Release APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: clyro-release-apk
+          name: vynx-release-apk
           path: app/build/outputs/apk/release/app-release-signed.apk
           if-no-files-found: error
 
@@ -105,7 +105,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: clyro-reports
+          name: vynx-reports
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/reports/lint-results-debug.html

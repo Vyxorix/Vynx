@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Clyro"
+rootProject.name = "Vynx"
 include(":app")

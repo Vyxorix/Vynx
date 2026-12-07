@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Flat single-color VYNX mark + bottom-right accent dot for Android 13+ themed monochrome icons -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,34 L44,34 L54,60 L64,34 L74,34 L58.5,74 L49.5,74 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M71,69 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+</vector>

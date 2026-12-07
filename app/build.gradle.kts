@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.vyxorix.clyro"
+    namespace = "com.vyxorix.vynx"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.vyxorix.clyro"
+        applicationId = "com.vyxorix.vynx"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

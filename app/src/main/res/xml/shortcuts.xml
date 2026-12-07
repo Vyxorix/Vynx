@@ -7,9 +7,9 @@
         android:shortcutLongLabel="@string/shortcut_quick_capture_long"
         android:shortcutShortLabel="@string/shortcut_quick_capture_short">
         <intent
-            android:action="com.vyxorix.clyro.action.QUICK_CAPTURE"
-            android:targetClass="com.vyxorix.clyro.MainActivity"
-            android:targetPackage="com.vyxorix.clyro" />
+            android:action="com.vyxorix.vynx.action.QUICK_CAPTURE"
+            android:targetClass="com.vyxorix.vynx.MainActivity"
+            android:targetPackage="com.vyxorix.vynx" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -18,9 +18,9 @@
         android:shortcutLongLabel="@string/shortcut_new_note_long"
         android:shortcutShortLabel="@string/shortcut_new_note_short">
         <intent
-            android:action="com.vyxorix.clyro.action.NEW_NOTE"
-            android:targetClass="com.vyxorix.clyro.MainActivity"
-            android:targetPackage="com.vyxorix.clyro" />
+            android:action="com.vyxorix.vynx.action.NEW_NOTE"
+            android:targetClass="com.vyxorix.vynx.MainActivity"
+            android:targetPackage="com.vyxorix.vynx" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -29,9 +29,9 @@
         android:shortcutLongLabel="@string/shortcut_search_long"
         android:shortcutShortLabel="@string/shortcut_search_short">
         <intent
-            android:action="com.vyxorix.clyro.action.OPEN_SEARCH"
-            android:targetClass="com.vyxorix.clyro.MainActivity"
-            android:targetPackage="com.vyxorix.clyro" />
+            android:action="com.vyxorix.vynx.action.OPEN_SEARCH"
+            android:targetClass="com.vyxorix.vynx.MainActivity"
+            android:targetPackage="com.vyxorix.vynx" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -40,8 +40,8 @@
         android:shortcutLongLabel="@string/shortcut_tools_long"
         android:shortcutShortLabel="@string/shortcut_tools_short">
         <intent
-            android:action="com.vyxorix.clyro.action.OPEN_TOOLS"
-            android:targetClass="com.vyxorix.clyro.MainActivity"
-            android:targetPackage="com.vyxorix.clyro" />
+            android:action="com.vyxorix.vynx.action.OPEN_TOOLS"
+            android:targetClass="com.vyxorix.vynx.MainActivity"
+            android:targetPackage="com.vyxorix.vynx" />
     </shortcut>
 </shortcuts>
