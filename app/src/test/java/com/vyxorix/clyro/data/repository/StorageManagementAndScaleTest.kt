@@ -117,9 +117,9 @@ class StorageManagementAndScaleTest {
         )
 
         val results = searchRepo.observeSearchResults(SearchQueryRequest(query = "token_alpha")).first()
-        assertTrue(results.itemHits.isNotEmpty())
-        assertTrue(results.itemHits.size <= 500)
-        assertFalse(results.itemHits.any { it.entry.item.title.contains("Vault token_alpha") })
+        assertTrue(results.items.isNotEmpty())
+        assertTrue(results.items.size <= 500)
+        assertFalse(results.items.any { it.entry.item.title.contains("Vault token_alpha") })
     }
 
     @Test
