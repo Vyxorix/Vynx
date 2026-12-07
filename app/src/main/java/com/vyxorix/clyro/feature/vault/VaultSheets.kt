@@ -405,13 +405,15 @@ fun VaultAttachmentViewerSheet(
             if (attachment != null) {
                 ClyroTagChip(label = "${attachment.mimeType} · ${attachment.sizeBytes} bytes")
             }
-            if (bitmap != null) {
+            val currentBitmap = bitmap
+            val currentTextPreview = textPreview
+            if (currentBitmap != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Image(
-                        bitmap = bitmap.asImageBitmap(),
+                        bitmap = currentBitmap.asImageBitmap(),
                         contentDescription = item.title,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
@@ -419,14 +421,14 @@ fun VaultAttachmentViewerSheet(
                             .heightIn(max = 320.dp)
                     )
                 }
-            } else if (textPreview != null) {
+            } else if (currentTextPreview != null) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = textPreview,
+                        text = currentTextPreview,
                         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                         modifier = Modifier
                             .verticalScroll(rememberScrollState())
