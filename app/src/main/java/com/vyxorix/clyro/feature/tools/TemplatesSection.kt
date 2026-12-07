@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.tools
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,12 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -114,7 +110,7 @@ fun TemplatesSection(
 
         if (state.filteredTemplates.isEmpty()) {
             ClyroEmptyState(
-                icon = Icons.Outlined.Description,
+                icon = ClyroIcons.Description,
                 title = "No templates yet",
                 description = "Create templates with {{variable}} placeholders for repeatable messages, notes, or bug reports.",
                 primaryActionLabel = "New Template",
@@ -183,7 +179,7 @@ private fun TemplateCard(
                 }
                 IconButton(onClick = onTogglePin) {
                     Icon(
-                        imageVector = Icons.Outlined.PushPin,
+                        imageVector = ClyroIcons.PushPin,
                         contentDescription = if (template.pinned) "Unpin template" else "Pin template",
                         tint = if (template.pinned) {
                             MaterialTheme.colorScheme.primary
@@ -202,7 +198,7 @@ private fun TemplateCard(
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
+                        imageVector = ClyroIcons.DeleteOutline,
                         contentDescription = "Delete template",
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(18.dp)
@@ -496,7 +492,7 @@ fun ApplyTemplateSheet(
                     enabled = rendered != null,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(ClyroIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Copy")
                 }
@@ -509,7 +505,7 @@ fun ApplyTemplateSheet(
                     enabled = rendered != null,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(ClyroIcons.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Save note")
                 }

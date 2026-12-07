@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.clipboard
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,16 +16,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -274,7 +269,7 @@ fun ClipboardDetailSheet(
                 if (!isInTrash) {
                     IconButton(onClick = onTogglePin) {
                         Icon(
-                            imageVector = Icons.Outlined.PushPin,
+                            imageVector = ClyroIcons.PushPin,
                             contentDescription = if (item.pinned) "Unpin" else "Pin",
                             tint = if (item.pinned) {
                                 MaterialTheme.colorScheme.primary
@@ -337,7 +332,7 @@ fun ClipboardDetailSheet(
                         .weight(1f)
                         .sizeIn(minHeight = 48.dp)
                 ) {
-                    Icon(imageVector = Icons.Outlined.ContentCopy, contentDescription = null)
+                    Icon(imageVector = ClyroIcons.ContentCopy, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Copy")
                 }
@@ -364,7 +359,7 @@ fun ClipboardDetailSheet(
                             .weight(1f)
                             .sizeIn(minHeight = 48.dp)
                     ) {
-                        Icon(imageVector = Icons.Outlined.RestoreFromTrash, contentDescription = null)
+                        Icon(imageVector = ClyroIcons.RestoreFromTrash, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Restore")
                     }
@@ -375,7 +370,7 @@ fun ClipboardDetailSheet(
                             .sizeIn(minHeight = 48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
+                            imageVector = ClyroIcons.DeleteOutline,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -409,9 +404,9 @@ fun ClipboardDetailSheet(
                     ) {
                         Icon(
                             imageVector = if (item.archived) {
-                                Icons.Outlined.Unarchive
+                                ClyroIcons.Unarchive
                             } else {
-                                Icons.Outlined.Archive
+                                ClyroIcons.Archive
                             },
                             contentDescription = null
                         )
@@ -426,7 +421,7 @@ fun ClipboardDetailSheet(
                         .sizeIn(minHeight = 48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
+                        imageVector = ClyroIcons.DeleteOutline,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )

@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.vault
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,11 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -149,7 +146,7 @@ private fun SetupCredentialCard(
                     verticalAlignment = Alignment.Top
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.WarningAmber,
+                        imageVector = ClyroIcons.WarningAmber,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(20.dp)
@@ -171,7 +168,7 @@ private fun SetupCredentialCard(
                 trailingIcon = {
                     IconButton(onClick = { obscure = !obscure }) {
                         Icon(
-                            imageVector = if (obscure) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                            imageVector = if (obscure) ClyroIcons.Visibility else ClyroIcons.VisibilityOff,
                             contentDescription = "Toggle password visibility"
                         )
                     }
@@ -268,7 +265,7 @@ private fun UnlockCredentialCard(
                 trailingIcon = {
                     IconButton(onClick = { obscure = !obscure }) {
                         Icon(
-                            imageVector = if (obscure) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                            imageVector = if (obscure) ClyroIcons.Visibility else ClyroIcons.VisibilityOff,
                             contentDescription = "Toggle password visibility"
                         )
                     }
@@ -304,7 +301,7 @@ private fun UnlockCredentialCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Fingerprint,
+                        imageVector = ClyroIcons.Fingerprint,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )

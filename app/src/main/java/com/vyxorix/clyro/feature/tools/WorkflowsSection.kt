@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.tools
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,18 +21,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -103,7 +96,7 @@ fun WorkflowsSection(
 
         if (state.workflows.isEmpty()) {
             ClyroEmptyState(
-                icon = Icons.Outlined.AccountTree,
+                icon = ClyroIcons.AccountTree,
                 title = "No workflows yet",
                 description = "Chain deterministic text steps like Trim, Find & Replace, Case Conversion, JSON Format, Base64, or SHA-256.",
                 primaryActionLabel = "New Workflow",
@@ -184,7 +177,7 @@ private fun WorkflowCard(
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
+                        imageVector = ClyroIcons.DeleteOutline,
                         contentDescription = "Delete workflow",
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(18.dp)
@@ -408,12 +401,12 @@ private fun EditableStepCard(
                 )
                 if (canMoveUp) {
                     IconButton(onClick = onMoveUp) {
-                        Icon(Icons.Outlined.ArrowUpward, contentDescription = "Move step up", modifier = Modifier.size(18.dp))
+                        Icon(ClyroIcons.ArrowUpward, contentDescription = "Move step up", modifier = Modifier.size(18.dp))
                     }
                 }
                 if (canMoveDown) {
                     IconButton(onClick = onMoveDown) {
-                        Icon(Icons.Outlined.ArrowDownward, contentDescription = "Move step down", modifier = Modifier.size(18.dp))
+                        Icon(ClyroIcons.ArrowDownward, contentDescription = "Move step down", modifier = Modifier.size(18.dp))
                     }
                 }
                 IconButton(onClick = onRemove) {
@@ -616,7 +609,7 @@ fun RunWorkflowSheet(
                             }
                         }
                     ) {
-                        Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Paste")
                     }
@@ -696,19 +689,19 @@ fun RunWorkflowSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(onClick = { onCopyOutput(executionResult.output) }) {
-                        Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Copy")
                     }
                     OutlinedButton(onClick = { inputText = executionResult.output }) {
-                        Icon(Icons.Outlined.SwapVert, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.SwapVert, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Apply to input")
                     }
                     OutlinedButton(
                         onClick = { onSaveOutputToWorkspace(workflow.name, executionResult.output) }
                     ) {
-                        Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Save note")
                     }

@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.collections
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,21 +22,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.automirrored.outlined.NoteAdd
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.CreateNewFolder
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -71,8 +60,6 @@ import com.vyxorix.clyro.domain.model.OrganizationFilter
 import com.vyxorix.clyro.domain.model.WorkspaceCollection
 import com.vyxorix.clyro.domain.model.WorkspaceEntry
 import com.vyxorix.clyro.platform.clipboard.AndroidClipboardHelper
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -292,19 +279,19 @@ private fun CollectionsContent(
                     )
                     IconButton(onClick = onBulkMove) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.DriveFileMove,
+                            imageVector = ClyroIcons.DriveFileMove,
                             contentDescription = "Move to folder"
                         )
                     }
                     IconButton(onClick = onBulkTag) {
-                        Icon(imageVector = Icons.AutoMirrored.Outlined.Label, contentDescription = "Add tags")
+                        Icon(imageVector = ClyroIcons.Label, contentDescription = "Add tags")
                     }
                     IconButton(onClick = onBulkArchive) {
-                        Icon(imageVector = Icons.Outlined.Archive, contentDescription = "Archive")
+                        Icon(imageVector = ClyroIcons.Archive, contentDescription = "Archive")
                     }
                     IconButton(onClick = onBulkTrash) {
                         Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
+                            imageVector = ClyroIcons.DeleteOutline,
                             contentDescription = "Move to Trash",
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -321,7 +308,7 @@ private fun CollectionsContent(
                         onClick = onCreateNote,
                         modifier = Modifier.sizeIn(minHeight = 48.dp)
                     ) {
-                        Icon(imageVector = Icons.AutoMirrored.Outlined.NoteAdd, contentDescription = null)
+                        Icon(imageVector = ClyroIcons.NoteAdd, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("New Note")
                     }
@@ -331,7 +318,7 @@ private fun CollectionsContent(
                         onClick = onCreateSnippet,
                         modifier = Modifier.sizeIn(minHeight = 48.dp)
                     ) {
-                        Icon(imageVector = Icons.Outlined.Code, contentDescription = null)
+                        Icon(imageVector = ClyroIcons.Code, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Snippet")
                     }
@@ -341,7 +328,7 @@ private fun CollectionsContent(
                         onClick = onNewFolder,
                         modifier = Modifier.sizeIn(minHeight = 48.dp)
                     ) {
-                        Icon(imageVector = Icons.Outlined.CreateNewFolder, contentDescription = null)
+                        Icon(imageVector = ClyroIcons.CreateNewFolder, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Folder")
                     }
@@ -351,7 +338,7 @@ private fun CollectionsContent(
                         onClick = onOpenTagManager,
                         modifier = Modifier.sizeIn(minHeight = 48.dp)
                     ) {
-                        Icon(imageVector = Icons.AutoMirrored.Outlined.Label, contentDescription = null)
+                        Icon(imageVector = ClyroIcons.Label, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Tags")
                     }
@@ -382,7 +369,7 @@ private fun CollectionsContent(
                             Text("All Folders")
                         }
                     }
-                    items(state.breadcrumbs, key = { it.id }) { crumb ->
+                    items(state.breadcrumbs, key = { it.id }, contentType = { "breadcrumb" }) { crumb ->
                         Text(text = "/", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { onOpenCollection(crumb.id) }) {
                             Text(crumb.name)
@@ -398,7 +385,7 @@ private fun CollectionsContent(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(OrganizationFilter.entries, key = { it.name }) { filter ->
+                items(OrganizationFilter.entries, key = { it.name }, contentType = { "filter_chip" }) { filter ->
                     FilterChip(
                         selected = state.selectedFilter == filter,
                         onClick = { onSelectFilter(filter) },
@@ -411,7 +398,7 @@ private fun CollectionsContent(
                         onClick = onCycleSort,
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.Sort,
+                                imageVector = ClyroIcons.Sort,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -428,7 +415,7 @@ private fun CollectionsContent(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(state.tags, key = { it.tag.id }) { tagSummary ->
+                items(state.tags, key = { it.tag.id }, contentType = { "filter_chip" }) { tagSummary ->
                     FilterChip(
                         selected = state.selectedTagId == tagSummary.tag.id,
                         onClick = { onSelectTag(tagSummary.tag.id) },
@@ -443,7 +430,7 @@ private fun CollectionsContent(
 
         if (visibleFolders.isEmpty() && state.entries.isEmpty()) {
             ClyroEmptyState(
-                icon = Icons.Outlined.Folder,
+                icon = ClyroIcons.Folder,
                 title = if (state.currentCollectionId != null) {
                     "This folder is empty"
                 } else {
@@ -551,7 +538,7 @@ private fun FolderRowCard(
             if (canMoveUp) {
                 IconButton(onClick = onMoveUp) {
                     Icon(
-                        imageVector = Icons.Outlined.ArrowUpward,
+                        imageVector = ClyroIcons.ArrowUpward,
                         contentDescription = "Move folder up",
                         modifier = Modifier.size(18.dp)
                     )
@@ -560,7 +547,7 @@ private fun FolderRowCard(
             if (canMoveDown) {
                 IconButton(onClick = onMoveDown) {
                     Icon(
-                        imageVector = Icons.Outlined.ArrowDownward,
+                        imageVector = ClyroIcons.ArrowDownward,
                         contentDescription = "Move folder down",
                         modifier = Modifier.size(18.dp)
                     )
@@ -575,7 +562,7 @@ private fun FolderRowCard(
             }
             IconButton(onClick = onDelete) {
                 Icon(
-                    imageVector = Icons.Outlined.DeleteOutline,
+                    imageVector = ClyroIcons.DeleteOutline,
                     contentDescription = "Delete folder",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
@@ -651,7 +638,7 @@ private fun WorkspaceEntryCard(
                 }
                 if (item.pinned) {
                     Icon(
-                        imageVector = Icons.Outlined.PushPin,
+                        imageVector = ClyroIcons.PushPin,
                         contentDescription = "Pinned",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
@@ -660,7 +647,7 @@ private fun WorkspaceEntryCard(
                 if (!isInTrash) {
                     IconButton(onClick = onCopy) {
                         Icon(
-                            imageVector = Icons.Outlined.ContentCopy,
+                            imageVector = ClyroIcons.ContentCopy,
                             contentDescription = "Copy text",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -715,14 +702,14 @@ private fun WorkspaceEntryCard(
                     Row {
                         IconButton(onClick = onRestore) {
                             Icon(
-                                imageVector = Icons.Outlined.RestoreFromTrash,
+                                imageVector = ClyroIcons.RestoreFromTrash,
                                 contentDescription = "Restore item",
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
                         IconButton(onClick = onDeleteForever) {
                             Icon(
-                                imageVector = Icons.Outlined.DeleteOutline,
+                                imageVector = ClyroIcons.DeleteOutline,
                                 contentDescription = "Delete permanently",
                                 tint = MaterialTheme.colorScheme.error
                             )

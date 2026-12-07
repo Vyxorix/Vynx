@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.settings
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,23 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.ScreenshotMonitor
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -483,7 +469,7 @@ private fun SettingsContent(
             ClyroSettingsRow(
                 title = "Compact cards",
                 subtitle = "Show condensed item cards on dashboard and lists",
-                icon = Icons.Outlined.Palette,
+                icon = ClyroIcons.Palette,
                 onClick = { onCompactViewChanged(!preferences.compactViewEnabled) },
                 trailingContent = {
                     Switch(
@@ -502,7 +488,7 @@ private fun SettingsContent(
             ClyroSettingsRow(
                 title = "Show pinned section",
                 subtitle = "Display pinned workspace items on Home",
-                icon = Icons.Outlined.Dashboard,
+                icon = ClyroIcons.Dashboard,
                 onClick = { onShowPinnedChanged(!preferences.showPinnedSectionOnHome) },
                 trailingContent = {
                     Switch(
@@ -517,7 +503,7 @@ private fun SettingsContent(
             ClyroSettingsRow(
                 title = "Show recent section",
                 subtitle = "Display recently accessed items on Home",
-                icon = Icons.Outlined.Dashboard,
+                icon = ClyroIcons.Dashboard,
                 onClick = { onShowRecentChanged(!preferences.showRecentSectionOnHome) },
                 trailingContent = {
                     Switch(
@@ -590,7 +576,7 @@ private fun SettingsContent(
             ClyroSettingsRow(
                 title = "Save search history",
                 subtitle = "Keep recent local queries for quick access",
-                icon = Icons.Outlined.History,
+                icon = ClyroIcons.History,
                 onClick = { onSearchHistoryChanged(!preferences.searchHistoryEnabled) },
                 trailingContent = {
                     Switch(
@@ -614,7 +600,7 @@ private fun SettingsContent(
                     } else {
                         "AES-256-GCM authenticated archive with workspace, attachments & optional Vault"
                     },
-                    icon = Icons.Outlined.Backup,
+                    icon = ClyroIcons.Backup,
                     onClick = { if (!backupBusy) onStartEncryptedBackup() }
                 )
             }
@@ -623,7 +609,7 @@ private fun SettingsContent(
                 ClyroSettingsRow(
                     title = "Export Workspace ZIP (.zip)",
                     subtitle = "Portable JSON + attachments archive (Private Vault strictly excluded)",
-                    icon = Icons.Outlined.FolderOpen,
+                    icon = ClyroIcons.FolderOpen,
                     onClick = { if (!backupBusy) onStartWorkspaceZipBackup() }
                 )
             }
@@ -632,7 +618,7 @@ private fun SettingsContent(
                 ClyroSettingsRow(
                     title = "Restore from Backup",
                     subtitle = "Verify SHA-256 checksums, preview conflicts, and restore safely",
-                    icon = Icons.Outlined.Restore,
+                    icon = ClyroIcons.Restore,
                     onClick = { if (!backupBusy) onStartRestoreBackup() }
                 )
             }
@@ -659,7 +645,7 @@ private fun SettingsContent(
                             title = "Enable scheduled backups",
                             subtitle = preferences.scheduledBackupTreeLabel
                                 ?: "Choose a backup folder first",
-                            icon = Icons.Outlined.Schedule,
+                            icon = ClyroIcons.Schedule,
                             onClick = { onToggleScheduledBackup(!preferences.scheduledBackupEnabled) },
                             trailingContent = {
                                 Switch(
@@ -710,7 +696,7 @@ private fun SettingsContent(
                         ClyroSettingsRow(
                             title = "Require battery not low",
                             subtitle = "Respect Android power restrictions during background runs",
-                            icon = Icons.Outlined.Timer,
+                            icon = ClyroIcons.Timer,
                             onClick = {
                                 onScheduledBatteryConstraintChanged(!preferences.scheduledBackupRequireBatteryNotLow)
                             },
@@ -767,7 +753,7 @@ private fun SettingsContent(
                 ClyroSettingsRow(
                     title = "Change Vault password / PIN",
                     subtitle = "Re-wrap Vault encryption key without re-encrypting files",
-                    icon = Icons.Outlined.Key,
+                    icon = ClyroIcons.Key,
                     onClick = onOpenChangeCredential
                 )
             }
@@ -777,7 +763,7 @@ private fun SettingsContent(
             ClyroSettingsRow(
                 title = "App Lock",
                 subtitle = "Require authentication whenever CLYRO opens or returns from background",
-                icon = Icons.Outlined.Security,
+                icon = ClyroIcons.Security,
                 onClick = { onAppLockChanged(!preferences.appLockEnabled) },
                 trailingContent = {
                     Switch(
@@ -793,7 +779,7 @@ private fun SettingsContent(
                 ClyroSettingsRow(
                     title = "Biometric unlock",
                     subtitle = "Use Android Keystore biometric key wrapping alongside your password",
-                    icon = Icons.Outlined.Fingerprint,
+                    icon = ClyroIcons.Fingerprint,
                     onClick = { onBiometricChanged(!preferences.biometricUnlockEnabled) },
                     trailingContent = {
                         Switch(
@@ -863,7 +849,7 @@ private fun SettingsContent(
             ClyroSettingsRow(
                 title = "Auto-lock on background",
                 subtitle = "Lock Vault and wipe active session key when leaving app",
-                icon = Icons.Outlined.Timer,
+                icon = ClyroIcons.Timer,
                 onClick = { onAutoLockBackgroundChanged(!preferences.autoLockOnBackground) },
                 trailingContent = {
                     Switch(
@@ -909,7 +895,7 @@ private fun SettingsContent(
             ClyroSettingsRow(
                 title = "Block screenshots in Vault",
                 subtitle = "Apply FLAG_SECURE to hide Vault screens from Recents and captures",
-                icon = Icons.Outlined.ScreenshotMonitor,
+                icon = ClyroIcons.ScreenshotMonitor,
                 onClick = { onSecureScreenChanged(!preferences.secureScreenInVault) },
                 trailingContent = {
                     Switch(
@@ -937,7 +923,7 @@ private fun SettingsContent(
                                 append(" · Vault: ${storageSummary.vaultItemCount} items (${formatStorageBytes(storageSummary.vaultBlobBytes)})")
                             }
                         },
-                        icon = Icons.Outlined.Storage
+                        icon = ClyroIcons.Storage
                     )
                 }
 
@@ -949,7 +935,7 @@ private fun SettingsContent(
                         } else {
                             "Workspace Trash is currently empty"
                         },
-                        icon = Icons.Outlined.DeleteSweep,
+                        icon = ClyroIcons.DeleteSweep,
                         onClick = { if (storageSummary.trashedItemsCount > 0) onEmptyTrash() }
                     )
                 }
@@ -960,7 +946,7 @@ private fun SettingsContent(
                     ClyroSettingsRow(
                         title = "Clear Search History",
                         subtitle = "Remove all recent local search queries",
-                        icon = Icons.Outlined.History,
+                        icon = ClyroIcons.History,
                         onClick = onClearSearchHistory
                     )
                 }
@@ -971,7 +957,7 @@ private fun SettingsContent(
                     ClyroSettingsRow(
                         title = "Delete ordinary workspace data",
                         subtitle = "Clear clipboard, notes, collections, tags, templates & attachments (Private Vault preserved)",
-                        icon = Icons.Outlined.DeleteSweep,
+                        icon = ClyroIcons.DeleteSweep,
                         onClick = onRequestDeleteWorkspace
                     )
                 }
@@ -986,7 +972,7 @@ private fun SettingsContent(
             ClyroSettingsRow(
                 title = "Offline-first & recovery notice",
                 subtitle = "Zero network permissions or cloud accounts. If you forget your password/PIN without an encrypted backup, Vault data cannot be recovered.",
-                icon = Icons.Outlined.Security
+                icon = ClyroIcons.Security
             )
         }
 
@@ -994,7 +980,7 @@ private fun SettingsContent(
             ClyroSettingsRow(
                 title = "Open-source licenses",
                 subtitle = "GNU GPL-3.0 · View third-party library attributions",
-                icon = Icons.Outlined.Description,
+                icon = ClyroIcons.Description,
                 onClick = onOpenLicenses
             )
         }

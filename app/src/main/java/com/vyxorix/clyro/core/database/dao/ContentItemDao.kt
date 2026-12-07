@@ -65,13 +65,147 @@ interface ContentItemDao {
     @Transaction
     @Query(
         """
-        SELECT * FROM content_items
-        WHERE content_type = 'CLIPBOARD'
-          AND protection_scope = 'STANDARD'
-        ORDER BY updated_at DESC
+        SELECT * FROM content_items ci
+        WHERE ci.content_type = 'CLIPBOARD'
+          AND ci.protection_scope = 'STANDARD'
+          AND (
+              (:bucketMode = 0 AND ci.deleted_at IS NULL AND ci.archived = 0)
+              OR (:bucketMode = 1 AND ci.deleted_at IS NULL AND ci.archived = 0 AND ci.pinned = 1)
+              OR (:bucketMode = 2 AND ci.deleted_at IS NULL AND ci.archived = 0 AND ci.favorite = 1)
+              OR (:bucketMode = 3 AND ci.deleted_at IS NULL AND ci.archived = 1)
+              OR (:bucketMode = 4 AND ci.deleted_at IS NOT NULL)
+          )
+          AND (:collectionId IS NULL OR ci.collection_id = :collectionId)
+          AND (
+              :tagId IS NULL
+              OR EXISTS (
+                  SELECT 1 FROM item_tag_cross_ref tx
+                  WHERE tx.item_id = ci.id AND tx.tag_id = :tagId
+              )
+          )
+        ORDER BY
+          CASE WHEN :prioritizePinned = 1 THEN ci.pinned ELSE 0 END DESC,
+          CASE WHEN :sortMode = 0 THEN ci.updated_at END DESC,
+          CASE WHEN :sortMode = 1 THEN ci.created_at END DESC,
+          CASE WHEN :sortMode = 2 THEN LOWER(ci.title) END ASC,
+          ci.updated_at DESC
         """
     )
-    fun observeAllClipboardWithDetails(): Flow<List<ContentItemWithDetails>>
+    fun observeFilteredClipboardWithDetails(
+        bucketMode: Int,
+        collectionId: String?,
+        tagId: String?,
+        prioritizePinned: Int,
+        sortMode: Int
+    ): Flow<List<ContentItemWithDetails>>
+
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM content_items ci
+        WHERE ci.content_type = 'CLIPBOARD'
+          AND ci.protection_scope = 'STANDARD'
+          AND (
+              (:bucketMode = 0 AND ci.deleted_at IS NULL AND ci.archived = 0)
+              OR (:bucketMode = 1 AND ci.deleted_at IS NULL AND ci.archived = 0 AND ci.pinned = 1)
+              OR (:bucketMode = 2 AND ci.deleted_at IS NULL AND ci.archived = 0 AND ci.favorite = 1)
+              OR (:bucketMode = 3 AND ci.deleted_at IS NULL AND ci.archived = 1)
+              OR (:bucketMode = 4 AND ci.deleted_at IS NOT NULL)
+          )
+          AND (:collectionId IS NULL OR ci.collection_id = :collectionId)
+          AND (
+              :tagId IS NULL
+              OR EXISTS (
+                  SELECT 1 FROM item_tag_cross_ref tx
+                  WHERE tx.item_id = ci.id AND tx.tag_id = :tagId
+              )
+          )
+          AND (
+              ci.rowid IN (
+                  SELECT docid FROM content_items_fts
+                  WHERE content_items_fts MATCH :ftsQuery
+              )
+              OR ci.title LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              OR ci.source LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              OR EXISTS (
+                  SELECT 1 FROM item_tag_cross_ref tx2
+                  JOIN tags t2 ON tx2.tag_id = t2.id
+                  WHERE tx2.item_id = ci.id AND t2.name LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              )
+              OR EXISTS (
+                  SELECT 1 FROM collections c2
+                  WHERE c2.id = ci.collection_id AND c2.name LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              )
+          )
+        ORDER BY
+          CASE WHEN :prioritizePinned = 1 THEN ci.pinned ELSE 0 END DESC,
+          CASE WHEN :sortMode = 0 THEN ci.updated_at END DESC,
+          CASE WHEN :sortMode = 1 THEN ci.created_at END DESC,
+          CASE WHEN :sortMode = 2 THEN LOWER(ci.title) END ASC,
+          ci.updated_at DESC
+        """
+    )
+    fun observeFtsFilteredClipboardWithDetails(
+        bucketMode: Int,
+        collectionId: String?,
+        tagId: String?,
+        ftsQuery: String,
+        escapedLike: String,
+        prioritizePinned: Int,
+        sortMode: Int
+    ): Flow<List<ContentItemWithDetails>>
+
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM content_items ci
+        WHERE ci.content_type = 'CLIPBOARD'
+          AND ci.protection_scope = 'STANDARD'
+          AND (
+              (:bucketMode = 0 AND ci.deleted_at IS NULL AND ci.archived = 0)
+              OR (:bucketMode = 1 AND ci.deleted_at IS NULL AND ci.archived = 0 AND ci.pinned = 1)
+              OR (:bucketMode = 2 AND ci.deleted_at IS NULL AND ci.archived = 0 AND ci.favorite = 1)
+              OR (:bucketMode = 3 AND ci.deleted_at IS NULL AND ci.archived = 1)
+              OR (:bucketMode = 4 AND ci.deleted_at IS NOT NULL)
+          )
+          AND (:collectionId IS NULL OR ci.collection_id = :collectionId)
+          AND (
+              :tagId IS NULL
+              OR EXISTS (
+                  SELECT 1 FROM item_tag_cross_ref tx
+                  WHERE tx.item_id = ci.id AND tx.tag_id = :tagId
+              )
+          )
+          AND (
+              ci.title LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              OR ci.text_content LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              OR ci.source LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              OR EXISTS (
+                  SELECT 1 FROM item_tag_cross_ref tx2
+                  JOIN tags t2 ON tx2.tag_id = t2.id
+                  WHERE tx2.item_id = ci.id AND t2.name LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              )
+              OR EXISTS (
+                  SELECT 1 FROM collections c2
+                  WHERE c2.id = ci.collection_id AND c2.name LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              )
+          )
+        ORDER BY
+          CASE WHEN :prioritizePinned = 1 THEN ci.pinned ELSE 0 END DESC,
+          CASE WHEN :sortMode = 0 THEN ci.updated_at END DESC,
+          CASE WHEN :sortMode = 1 THEN ci.created_at END DESC,
+          CASE WHEN :sortMode = 2 THEN LOWER(ci.title) END ASC,
+          ci.updated_at DESC
+        """
+    )
+    fun observeSubstringFilteredClipboardWithDetails(
+        bucketMode: Int,
+        collectionId: String?,
+        tagId: String?,
+        escapedLike: String,
+        prioritizePinned: Int,
+        sortMode: Int
+    ): Flow<List<ContentItemWithDetails>>
 
     @Transaction
     @Query(
@@ -259,6 +393,39 @@ interface ContentItemDao {
         """
     )
     suspend fun emptyClipboardTrash(): Int
+
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM content_items ci
+        WHERE ci.content_type = 'CLIPBOARD'
+          AND ci.protection_scope = 'STANDARD'
+          AND ci.deleted_at IS NULL
+          AND ci.archived = 0
+          AND (
+              ci.rowid IN (
+                  SELECT docid FROM content_items_fts
+                  WHERE content_items_fts MATCH :ftsQuery
+              )
+              OR ci.title LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              OR ci.source LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              OR EXISTS (
+                  SELECT 1 FROM item_tag_cross_ref tx
+                  JOIN tags t ON tx.tag_id = t.id
+                  WHERE tx.item_id = ci.id AND t.name LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              )
+              OR EXISTS (
+                  SELECT 1 FROM collections c
+                  WHERE c.id = ci.collection_id AND c.name LIKE '%' || :escapedLike || '%' ESCAPE '\'
+              )
+          )
+        ORDER BY ci.updated_at DESC
+        """
+    )
+    suspend fun searchActiveClipboardFtsWithDetails(
+        ftsQuery: String,
+        escapedLike: String
+    ): List<ContentItemWithDetails>
 
     @Transaction
     @Query(

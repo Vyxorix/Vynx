@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.notes
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,16 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.core.content.FileProvider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -205,7 +200,7 @@ fun NoteEditorScreen(
                                 imageVector = if (state.isPreviewMode) {
                                     Icons.Outlined.Edit
                                 } else {
-                                    Icons.Outlined.Visibility
+                                    ClyroIcons.Visibility
                                 },
                                 contentDescription = if (state.isPreviewMode) "Edit mode" else "Preview Markdown"
                             )
@@ -213,7 +208,7 @@ fun NoteEditorScreen(
                     }
                     IconButton(onClick = viewModel::togglePinned) {
                         Icon(
-                            imageVector = Icons.Outlined.PushPin,
+                            imageVector = ClyroIcons.PushPin,
                             contentDescription = if (state.pinned) "Unpin" else "Pin",
                             tint = if (state.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -228,7 +223,7 @@ fun NoteEditorScreen(
                     if (state.itemId != null) {
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(
-                                imageVector = Icons.Outlined.DeleteOutline,
+                                imageVector = ClyroIcons.DeleteOutline,
                                 contentDescription = "Move to Trash",
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -257,7 +252,7 @@ fun NoteEditorScreen(
                     contentPadding = PaddingValues(vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(NoteFormat.entries) { format ->
+                    items(NoteFormat.entries, key = { it.name }, contentType = { "filter_chip" }) { format ->
                         FilterChip(
                             selected = state.contentFormat == format,
                             onClick = { viewModel.selectFormat(format) },
@@ -271,7 +266,7 @@ fun NoteEditorScreen(
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(SUPPORTED_CODE_LANGUAGES) { lang ->
+                        items(SUPPORTED_CODE_LANGUAGES, key = { it }, contentType = { "filter_chip" }) { lang ->
                             FilterChip(
                                 selected = state.languageLabel == lang,
                                 onClick = { viewModel.updateLanguage(lang) },
@@ -379,7 +374,7 @@ fun NoteEditorScreen(
                         onClick = launchAttachmentPicker,
                         modifier = Modifier.sizeIn(minHeight = 48.dp)
                     ) {
-                        Icon(imageVector = Icons.Outlined.AttachFile, contentDescription = null)
+                        Icon(imageVector = ClyroIcons.AttachFile, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Attach file")
                     }
@@ -432,13 +427,13 @@ fun NoteEditorScreen(
                                         }
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.OpenInNew,
+                                            imageVector = ClyroIcons.OpenInNew,
                                             contentDescription = "Open attachment"
                                         )
                                     }
                                     IconButton(onClick = { viewModel.removeAttachment(attachment.id) }) {
                                         Icon(
-                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            imageVector = ClyroIcons.DeleteOutline,
                                             contentDescription = "Remove attachment"
                                         )
                                     }
@@ -464,7 +459,7 @@ fun NoteEditorScreen(
                         enabled = state.content.isNotBlank(),
                         modifier = Modifier.sizeIn(minHeight = 48.dp)
                     ) {
-                        Icon(imageVector = Icons.Outlined.ContentCopy, contentDescription = null)
+                        Icon(imageVector = ClyroIcons.ContentCopy, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Copy")
                     }

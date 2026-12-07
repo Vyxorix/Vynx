@@ -130,7 +130,7 @@ class VaultViewModel(
         )
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(30_000),
+        started = SharingStarted.WhileSubscribed(5_000),
         initialValue = VaultUiState(
             lockState = sessionManager.lockState.value,
             hasBiometricKeyWrapped = sessionManager.hasBiometricKeyWrapped

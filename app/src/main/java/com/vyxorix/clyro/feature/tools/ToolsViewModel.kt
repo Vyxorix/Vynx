@@ -74,7 +74,7 @@ class ToolsViewModel(
         state.copy(collections = summaries.map { it.collection })
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(30_000),
+        started = SharingStarted.WhileSubscribed(5_000),
         initialValue = ToolsUiState()
     )
 

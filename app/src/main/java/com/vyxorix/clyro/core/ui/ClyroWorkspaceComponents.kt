@@ -1,6 +1,5 @@
 package com.vyxorix.clyro.core.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,23 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.vyxorix.clyro.core.designsystem.LocalClyroChipBorder
+import com.vyxorix.clyro.core.designsystem.LocalClyroChipContainerColor
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -104,11 +90,8 @@ fun ClyroTagChip(
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-        )
+        color = LocalClyroChipContainerColor.current,
+        border = LocalClyroChipBorder.current
     ) {
         Text(
             text = label,
@@ -216,7 +199,7 @@ fun ClyroContentCard(
                 }
                 if (item.pinned) {
                     Icon(
-                        imageVector = Icons.Outlined.PushPin,
+                        imageVector = ClyroIcons.PushPin,
                         contentDescription = "Pinned",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
@@ -225,7 +208,7 @@ fun ClyroContentCard(
                 if (onCopyClick != null) {
                     IconButton(onClick = onCopyClick) {
                         Icon(
-                            imageVector = Icons.Outlined.ContentCopy,
+                            imageVector = ClyroIcons.ContentCopy,
                             contentDescription = "Copy text",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -276,12 +259,12 @@ fun ContentTypeBadgeIcon(
     modifier: Modifier = Modifier
 ) {
     val icon = when (contentType) {
-        ContentType.CLIPBOARD -> Icons.Outlined.ContentPaste
-        ContentType.NOTE -> Icons.Outlined.Description
-        ContentType.MARKDOWN -> Icons.AutoMirrored.Outlined.Article
-        ContentType.CODE_SNIPPET -> Icons.Outlined.Code
-        ContentType.URL -> Icons.Outlined.Link
-        else -> Icons.AutoMirrored.Outlined.InsertDriveFile
+        ContentType.CLIPBOARD -> ClyroIcons.ContentPaste
+        ContentType.NOTE -> ClyroIcons.Description
+        ContentType.MARKDOWN -> ClyroIcons.Article
+        ContentType.CODE_SNIPPET -> ClyroIcons.Code
+        ContentType.URL -> ClyroIcons.Link
+        else -> ClyroIcons.InsertDriveFile
     }
     Surface(
         modifier = modifier.size(34.dp),
@@ -300,14 +283,14 @@ fun ContentTypeBadgeIcon(
 }
 
 fun collectionIconForName(iconName: String?): ImageVector = when (iconName) {
-    "code" -> Icons.Outlined.Code
-    "note" -> Icons.Outlined.Description
-    "bookmark" -> Icons.Outlined.Bookmark
-    "work" -> Icons.Outlined.WorkOutline
-    "star" -> Icons.Outlined.StarOutline
-    "terminal" -> Icons.Outlined.Terminal
-    "idea" -> Icons.Outlined.Lightbulb
-    else -> Icons.Outlined.Folder
+    "code" -> ClyroIcons.Code
+    "note" -> ClyroIcons.Description
+    "bookmark" -> ClyroIcons.Bookmark
+    "work" -> ClyroIcons.WorkOutline
+    "star" -> ClyroIcons.StarOutline
+    "terminal" -> ClyroIcons.Terminal
+    "idea" -> ClyroIcons.Lightbulb
+    else -> ClyroIcons.Folder
 }
 
 /**
@@ -366,7 +349,7 @@ fun ClyroCollectionCard(
             }
             if (collection.pinned) {
                 Icon(
-                    imageVector = Icons.Outlined.PushPin,
+                    imageVector = ClyroIcons.PushPin,
                     contentDescription = "Pinned collection",
                     tint = accent,
                     modifier = Modifier.size(16.dp)
@@ -374,7 +357,7 @@ fun ClyroCollectionCard(
             }
             if (collection.favorite) {
                 Icon(
-                    imageVector = Icons.Outlined.BookmarkBorder,
+                    imageVector = ClyroIcons.BookmarkBorder,
                     contentDescription = "Favorite collection",
                     tint = accent,
                     modifier = Modifier.size(18.dp)

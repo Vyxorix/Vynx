@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.home
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,9 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -107,7 +106,7 @@ private fun HomeContent(
                         .weight(1f)
                         .sizeIn(minHeight = 48.dp)
                 ) {
-                    Icon(imageVector = Icons.AutoMirrored.Outlined.NoteAdd, contentDescription = null)
+                    Icon(imageVector = ClyroIcons.NoteAdd, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("New Note")
                 }
@@ -135,7 +134,7 @@ private fun HomeContent(
         if (!hasWorkspaceData) {
             item(key = "empty_home", contentType = "empty") {
                 ClyroEmptyState(
-                    icon = Icons.Outlined.DashboardCustomize,
+                    icon = ClyroIcons.DashboardCustomize,
                     title = "Your offline workspace is ready",
                     description = "Create a note or snippet, capture from your clipboard, or organize folders locally on your device.",
                     fillHeight = false,

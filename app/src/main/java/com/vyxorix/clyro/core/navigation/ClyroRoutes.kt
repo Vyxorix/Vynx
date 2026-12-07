@@ -1,9 +1,8 @@
 package com.vyxorix.clyro.core.navigation
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,13 +60,13 @@ enum class TopLevelDestination(
     CLIPBOARD(
         route = ClyroRoute.Clipboard,
         label = "Clipboard",
-        icon = Icons.Outlined.ContentPaste,
+        icon = ClyroIcons.ContentPaste,
         contentDescription = "Clipboard workspace"
     ),
     COLLECTIONS(
         route = ClyroRoute.Collections,
         label = "Collections",
-        icon = Icons.Outlined.Folder,
+        icon = ClyroIcons.Folder,
         contentDescription = "Collections and folders"
     ),
     TOOLS(

@@ -12,6 +12,7 @@ import com.vyxorix.clyro.domain.model.CaptureSource
 import com.vyxorix.clyro.domain.model.ClipboardFilter
 import com.vyxorix.clyro.domain.model.ContentType
 import com.vyxorix.clyro.domain.model.ProtectionScope
+import com.vyxorix.clyro.domain.model.SortOrder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -207,5 +208,62 @@ class ClipboardRepositoryTest {
         val surviving = repository.getEntryById(item.itemId)
         assertNotNull(surviving)
         assertNull(surviving?.item?.collectionId)
+    }
+
+    @Test
+    fun sqlObserveEntriesFiltersSortsAndHandlesFtsQueriesSafely() = runTest {
+        val workCol = repository.createCollection("Work")
+        val a = repository.captureText(
+            text = "Alpha command git commit",
+            title = "Zeta Title",
+            collectionId = workCol.id,
+            tagNames = listOf("git")
+        ) as CaptureResult.Created
+        nowMillis += 1_000L
+        val b = repository.captureText(
+            text = "Beta command 100% safe",
+            title = "Alpha Title",
+            tagNames = listOf("ops", "100%_tag")
+        ) as CaptureResult.Created
+        repository.setPinned(b.itemId, pinned = true, retentionDays = 30)
+        repository.setFavorite(a.itemId, favorite = true)
+
+        // Pinned items sort first in ACTIVE even when sorting by title ascending
+        val activeTitleAsc = repository.observeEntries(
+            filter = ClipboardFilter.ACTIVE,
+            sortOrder = SortOrder.TITLE_ASC
+        ).first()
+        assertEquals(listOf(b.itemId, a.itemId), activeTitleAsc.map { it.item.id })
+
+        // Collection and tag SQL filters
+        val byCol = repository.observeEntries(
+            filter = ClipboardFilter.ACTIVE,
+            collectionId = workCol.id
+        ).first()
+        assertEquals(listOf(a.itemId), byCol.map { it.item.id })
+
+        val gitTagId = repository.observeTags().first().first { it.name == "git" }.id
+        val byTag = repository.observeEntries(
+            filter = ClipboardFilter.ACTIVE,
+            tagId = gitTagId
+        ).first()
+        assertEquals(listOf(a.itemId), byTag.map { it.item.id })
+
+        // Favorites filter
+        val favs = repository.observeEntries(filter = ClipboardFilter.FAVORITES).first()
+        assertEquals(listOf(a.itemId), favs.map { it.item.id })
+
+        // FTS4 search with quotes and punctuation never crashes
+        val ftsQuoted = repository.observeEntries(
+            filter = ClipboardFilter.ACTIVE,
+            query = "\"git\" commit"
+        ).first()
+        assertEquals(listOf(a.itemId), ftsQuoted.map { it.item.id })
+
+        val punctuationOnly = repository.observeEntries(
+            filter = ClipboardFilter.ACTIVE,
+            query = "100%"
+        ).first()
+        assertEquals(listOf(b.itemId), punctuationOnly.map { it.item.id })
     }
 }

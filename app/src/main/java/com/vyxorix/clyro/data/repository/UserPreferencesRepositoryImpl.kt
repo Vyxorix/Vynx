@@ -29,7 +29,7 @@ class UserPreferencesRepositoryImpl(
         .distinctUntilChanged()
         .shareIn(
             scope = sharedScope,
-            started = SharingStarted.WhileSubscribed(30_000),
+            started = SharingStarted.WhileSubscribed(5_000),
             replay = 1
         )
 

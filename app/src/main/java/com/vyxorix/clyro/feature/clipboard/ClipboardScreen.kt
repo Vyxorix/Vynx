@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.clipboard
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,12 +21,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
@@ -335,7 +332,7 @@ private fun ClipboardContent(
                     .weight(1f)
                     .sizeIn(minHeight = 48.dp)
             ) {
-                Icon(imageVector = Icons.Outlined.ContentPaste, contentDescription = null)
+                Icon(imageVector = ClyroIcons.ContentPaste, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Capture clipboard")
             }
@@ -379,7 +376,7 @@ private fun ClipboardContent(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(ClipboardFilter.entries, key = { it.name }) { filter ->
+            items(ClipboardFilter.entries, key = { it.name }, contentType = { "filter_chip" }) { filter ->
                 FilterChip(
                     selected = state.selectedFilter == filter,
                     onClick = { onSelectFilter(filter) },
@@ -394,14 +391,14 @@ private fun ClipboardContent(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(state.collections, key = { "col_${it.id}" }) { collection ->
+                items(state.collections, key = { "col_${it.id}" }, contentType = { "filter_chip" }) { collection ->
                     FilterChip(
                         selected = state.selectedCollectionId == collection.id,
                         onClick = { onSelectCollection(collection.id) },
                         label = { Text(collection.name) }
                     )
                 }
-                items(state.tags, key = { "tag_${it.id}" }) { tag ->
+                items(state.tags, key = { "tag_${it.id}" }, contentType = { "filter_chip" }) { tag ->
                     FilterChip(
                         selected = state.selectedTagId == tag.id,
                         onClick = { onSelectTag(tag.id) },
@@ -420,7 +417,7 @@ private fun ClipboardContent(
             ) {
                 TextButton(onClick = onEmptyTrash) {
                     Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
+                        imageVector = ClyroIcons.DeleteOutline,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -450,7 +447,7 @@ private fun ClipboardContent(
                 else -> "Items moved to ${state.selectedFilter.label} will appear here."
             }
             ClyroEmptyState(
-                icon = Icons.Outlined.ContentPaste,
+                icon = ClyroIcons.ContentPaste,
                 title = emptyTitle,
                 description = emptyDescription,
                 primaryActionLabel = when {
@@ -480,7 +477,11 @@ private fun ClipboardContent(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(state.entries, key = { it.item.id }) { entry ->
+                items(
+                    items = state.entries,
+                    key = { it.item.id },
+                    contentType = { "content_card" }
+                ) { entry ->
                     ClipboardEntryCard(
                         entry = entry,
                         compact = state.compactView,
@@ -537,7 +538,7 @@ private fun ClipboardEntryCard(
                 if (!isInTrash) {
                     IconButton(onClick = onTogglePin) {
                         Icon(
-                            imageVector = Icons.Outlined.PushPin,
+                            imageVector = ClyroIcons.PushPin,
                             contentDescription = if (item.pinned) "Unpin" else "Pin",
                             tint = if (item.pinned) {
                                 MaterialTheme.colorScheme.primary
@@ -595,7 +596,7 @@ private fun ClipboardEntryCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onCopy) {
                         Icon(
-                            imageVector = Icons.Outlined.ContentCopy,
+                            imageVector = ClyroIcons.ContentCopy,
                             contentDescription = "Copy text",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(19.dp)

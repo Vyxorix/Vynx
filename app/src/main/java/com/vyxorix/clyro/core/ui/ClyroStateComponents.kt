@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -139,7 +137,7 @@ fun ClyroErrorState(
     modifier: Modifier = Modifier
 ) {
     ClyroEmptyState(
-        icon = Icons.Outlined.ErrorOutline,
+        icon = ClyroIcons.ErrorOutline,
         title = "Unable to load",
         description = message,
         modifier = modifier,

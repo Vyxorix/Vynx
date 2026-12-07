@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.search
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,16 +23,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -330,7 +324,7 @@ private fun SearchInputAndFilters(
                     onClick = { collectionMenuOpen = true },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Outlined.Folder,
+                            imageVector = ClyroIcons.Folder,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -378,7 +372,7 @@ private fun SearchInputAndFilters(
                     onClick = { tagMenuOpen = true },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Outlined.Tag,
+                            imageVector = ClyroIcons.Tag,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -416,7 +410,7 @@ private fun SearchInputAndFilters(
                     onClick = { sortMenuOpen = true },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Sort,
+                            imageVector = ClyroIcons.Sort,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -446,7 +440,7 @@ private fun SearchInputAndFilters(
                 onClick = onToggleArchived,
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Outlined.Archive,
+                        imageVector = ClyroIcons.Archive,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
@@ -516,7 +510,7 @@ private fun SearchDiscoveryView(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.History,
+                            imageVector = ClyroIcons.History,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -697,7 +691,7 @@ private fun SearchResultsList(
                                 onClick = { onCopyTemplate(template) },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Outlined.ContentCopy,
+                                        imageVector = ClyroIcons.ContentCopy,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -773,7 +767,7 @@ private fun SearchResultCard(
                 }
                 if (item.pinned) {
                     Icon(
-                        imageVector = Icons.Outlined.PushPin,
+                        imageVector = ClyroIcons.PushPin,
                         contentDescription = "Pinned",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
@@ -781,7 +775,7 @@ private fun SearchResultCard(
                 }
                 IconButton(onClick = onCopy) {
                     Icon(
-                        imageVector = Icons.Outlined.ContentCopy,
+                        imageVector = ClyroIcons.ContentCopy,
                         contentDescription = "Copy text",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
@@ -901,7 +895,7 @@ private fun SearchItemPreviewSheet(
                     onClick = onCopy,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = null)
+                    Icon(ClyroIcons.ContentCopy, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Copy")
                 }

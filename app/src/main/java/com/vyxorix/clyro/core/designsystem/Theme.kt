@@ -1,11 +1,15 @@
 package com.vyxorix.clyro.core.designsystem
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.vyxorix.clyro.domain.model.ThemeMode
 
 private val ClyroDarkColorScheme = darkColorScheme(
@@ -52,6 +56,17 @@ private val ClyroLightColorScheme = lightColorScheme(
     onError = Color.White
 )
 
+private val DarkCardBorder = BorderStroke(width = 1.dp, color = DarkOutline.copy(alpha = 0.6f))
+private val LightCardBorder = BorderStroke(width = 1.dp, color = LightOutline.copy(alpha = 0.6f))
+private val DarkChipContainerColor = ClyroAmber.copy(alpha = 0.14f)
+private val LightChipContainerColor = ClyroAmberDark.copy(alpha = 0.14f)
+private val DarkChipBorder = BorderStroke(width = 1.dp, color = ClyroAmber.copy(alpha = 0.28f))
+private val LightChipBorder = BorderStroke(width = 1.dp, color = ClyroAmberDark.copy(alpha = 0.28f))
+
+val LocalClyroCardBorder = staticCompositionLocalOf { DarkCardBorder }
+val LocalClyroChipContainerColor = staticCompositionLocalOf { DarkChipContainerColor }
+val LocalClyroChipBorder = staticCompositionLocalOf { DarkChipBorder }
+
 /**
  * Root Material 3 theme for CLYRO supporting System, Light, and Dark modes.
  */
@@ -66,10 +81,16 @@ fun ClyroTheme(
         ThemeMode.LIGHT -> false
     }
 
-    MaterialTheme(
-        colorScheme = if (useDarkTheme) ClyroDarkColorScheme else ClyroLightColorScheme,
-        typography = ClyroTypography,
-        shapes = ClyroShapes,
-        content = content
-    )
+    CompositionLocalProvider(
+        LocalClyroCardBorder provides if (useDarkTheme) DarkCardBorder else LightCardBorder,
+        LocalClyroChipContainerColor provides if (useDarkTheme) DarkChipContainerColor else LightChipContainerColor,
+        LocalClyroChipBorder provides if (useDarkTheme) DarkChipBorder else LightChipBorder
+    ) {
+        MaterialTheme(
+            colorScheme = if (useDarkTheme) ClyroDarkColorScheme else ClyroLightColorScheme,
+            typography = ClyroTypography,
+            shapes = ClyroShapes,
+            content = content
+        )
+    }
 }

@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.vault
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,18 +21,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -247,14 +240,14 @@ fun VaultScreen(
                         }
                     }
                 ) {
-                    Icon(Icons.Outlined.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(ClyroIcons.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Import file")
                 }
             }
             item(key = "vault_move_from_ws") {
                 OutlinedButton(onClick = { showMoveFromWorkspace = true }) {
-                    Icon(Icons.AutoMirrored.Outlined.DriveFileMove, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(ClyroIcons.DriveFileMove, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Move in")
                 }
@@ -262,7 +255,7 @@ fun VaultScreen(
             item(key = "vault_backup_menu") {
                 Box {
                     OutlinedButton(onClick = { backupMenuOpen = true }) {
-                        Icon(Icons.Outlined.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(ClyroIcons.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Backup")
                     }
@@ -271,7 +264,7 @@ fun VaultScreen(
                         onDismissRequest = { backupMenuOpen = false }
                     ) {
                         DropdownMenuItem(
-                            leadingIcon = { Icon(Icons.Outlined.Upload, contentDescription = null) },
+                            leadingIcon = { Icon(ClyroIcons.Upload, contentDescription = null) },
                             text = { Text("Export encrypted backup") },
                             onClick = {
                                 backupMenuOpen = false
@@ -279,7 +272,7 @@ fun VaultScreen(
                             }
                         )
                         DropdownMenuItem(
-                            leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+                            leadingIcon = { Icon(ClyroIcons.Download, contentDescription = null) },
                             text = { Text("Import encrypted backup") },
                             onClick = {
                                 backupMenuOpen = false
@@ -497,7 +490,7 @@ private fun VaultItemCard(
                 }
                 IconButton(onClick = onTogglePin) {
                     Icon(
-                        imageVector = Icons.Outlined.PushPin,
+                        imageVector = ClyroIcons.PushPin,
                         contentDescription = if (item.pinned) "Unpin" else "Pin",
                         tint = if (item.pinned) {
                             MaterialTheme.colorScheme.primary
@@ -510,7 +503,7 @@ private fun VaultItemCard(
                 if (item.attachment == null) {
                     IconButton(onClick = onCopy) {
                         Icon(
-                            imageVector = Icons.Outlined.ContentCopy,
+                            imageVector = ClyroIcons.ContentCopy,
                             contentDescription = "Copy text",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -518,7 +511,7 @@ private fun VaultItemCard(
                     }
                     IconButton(onClick = onMoveOut) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.DriveFileMove,
+                            imageVector = ClyroIcons.DriveFileMove,
                             contentDescription = "Move to ordinary workspace",
                             modifier = Modifier.size(18.dp)
                         )
@@ -526,7 +519,7 @@ private fun VaultItemCard(
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
+                        imageVector = ClyroIcons.DeleteOutline,
                         contentDescription = "Delete permanently",
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(18.dp)

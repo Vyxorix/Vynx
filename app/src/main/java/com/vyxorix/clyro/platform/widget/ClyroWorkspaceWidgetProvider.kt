@@ -125,7 +125,7 @@ class ClyroWorkspaceWidgetProvider : AppWidgetProvider() {
     private suspend fun loadSnapshot(appContext: Context): WidgetDisplaySnapshot {
         val app = appContext as? ClyroApplication
             ?: return WidgetDisplaySnapshot("0 active", "Open CLYRO", emptyList())
-        val container = app.appContainer
+        val container = app.containerDeferred.await()
         val prefs = container.userPreferencesRepository.userPreferences.first()
         val dao = container.database.contentItemDao()
         val count = dao.getActiveStandardCountSnapshot()

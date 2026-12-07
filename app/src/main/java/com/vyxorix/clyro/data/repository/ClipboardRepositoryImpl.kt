@@ -48,18 +48,46 @@ class ClipboardRepositoryImpl(
         collectionId: String?,
         tagId: String?
     ): Flow<List<ClipboardEntry>> {
-        val normalizedQuery = query.trim().lowercase()
-        return contentItemDao.observeAllClipboardWithDetails()
-            .map { rows ->
-                rows.asSequence()
-                    .map { it.toClipboardEntry() }
-                    .filter { entry -> matchesFilter(entry, filter) }
-                    .filter { entry -> collectionId == null || entry.item.collectionId == collectionId }
-                    .filter { entry -> tagId == null || entry.tags.any { it.id == tagId } }
-                    .filter { entry -> matchesQuery(entry, normalizedQuery) }
-                    .sortedWith(entryComparator(filter, sortOrder))
-                    .toList()
+        val trimmed = query.trim()
+        val bucketMode = bucketModeFor(filter)
+        val prioritizePinned = if (filter == ClipboardFilter.ACTIVE) 1 else 0
+        val sortMode = sortModeFor(sortOrder)
+
+        val daoFlow = if (trimmed.isEmpty()) {
+            contentItemDao.observeFilteredClipboardWithDetails(
+                bucketMode = bucketMode,
+                collectionId = collectionId,
+                tagId = tagId,
+                prioritizePinned = prioritizePinned,
+                sortMode = sortMode
+            )
+        } else {
+            val escapedLike = escapeLike(trimmed)
+            val ftsQuery = buildClipboardFtsQuery(trimmed)
+            if (ftsQuery != null) {
+                contentItemDao.observeFtsFilteredClipboardWithDetails(
+                    bucketMode = bucketMode,
+                    collectionId = collectionId,
+                    tagId = tagId,
+                    ftsQuery = ftsQuery,
+                    escapedLike = escapedLike,
+                    prioritizePinned = prioritizePinned,
+                    sortMode = sortMode
+                )
+            } else {
+                contentItemDao.observeSubstringFilteredClipboardWithDetails(
+                    bucketMode = bucketMode,
+                    collectionId = collectionId,
+                    tagId = tagId,
+                    escapedLike = escapedLike,
+                    prioritizePinned = prioritizePinned,
+                    sortMode = sortMode
+                )
             }
+        }
+
+        return daoFlow
+            .map { rows -> rows.map { it.toClipboardEntry() } }
             .flowOn(dispatchers.default)
             .distinctUntilChanged()
     }
@@ -241,12 +269,45 @@ class ClipboardRepositoryImpl(
     override suspend fun searchActiveEntries(query: String): List<ClipboardEntry> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
-        val escaped = trimmed
-            .replace("\\", "\\\\")
+        val escapedLike = escapeLike(trimmed)
+        val ftsQuery = buildClipboardFtsQuery(trimmed)
+        val results = if (ftsQuery != null) {
+            contentItemDao.searchActiveClipboardFtsWithDetails(
+                ftsQuery = ftsQuery,
+                escapedLike = escapedLike
+            )
+        } else {
+            contentItemDao.searchActiveClipboardWithDetails(escapedLike)
+        }
+        return results.map { it.toClipboardEntry() }
+    }
+
+    private fun escapeLike(raw: String): String =
+        raw.replace("\\", "\\\\")
             .replace("%", "\\%")
             .replace("_", "\\_")
-        return contentItemDao.searchActiveClipboardWithDetails(escaped)
-            .map { it.toClipboardEntry() }
+
+    private fun buildClipboardFtsQuery(trimmed: String): String? {
+        val sanitized = trimmed.replace("\"", "").trim()
+        if (sanitized.isEmpty()) return null
+        val hasWordChars = sanitized.any { it.isLetterOrDigit() || it == '_' }
+        if (!hasWordChars) return null
+        val isSingleWord = sanitized.none { !it.isLetterOrDigit() && it != '_' }
+        return if (isSingleWord) "\"$sanitized\"*" else "\"$sanitized\""
+    }
+
+    private fun bucketModeFor(filter: ClipboardFilter): Int = when (filter) {
+        ClipboardFilter.ACTIVE -> 0
+        ClipboardFilter.PINNED -> 1
+        ClipboardFilter.FAVORITES -> 2
+        ClipboardFilter.ARCHIVED -> 3
+        ClipboardFilter.TRASH -> 4
+    }
+
+    private fun sortModeFor(sortOrder: SortOrder): Int = when (sortOrder) {
+        SortOrder.UPDATED_DESC -> 0
+        SortOrder.CREATED_DESC -> 1
+        SortOrder.TITLE_ASC -> 2
     }
 
     private suspend fun attachTags(
@@ -262,40 +323,6 @@ class ClipboardRepositoryImpl(
             now = now,
             replaceExisting = replaceExisting
         )
-    }
-
-    private fun matchesFilter(entry: ClipboardEntry, filter: ClipboardFilter): Boolean {
-        val item = entry.item
-        return when (filter) {
-            ClipboardFilter.ACTIVE -> item.deletedAt == null && !item.archived
-            ClipboardFilter.PINNED -> item.deletedAt == null && !item.archived && item.pinned
-            ClipboardFilter.FAVORITES -> item.deletedAt == null && !item.archived && item.favorite
-            ClipboardFilter.ARCHIVED -> item.deletedAt == null && item.archived
-            ClipboardFilter.TRASH -> item.deletedAt != null
-        }
-    }
-
-    private fun matchesQuery(entry: ClipboardEntry, normalizedQuery: String): Boolean {
-        if (normalizedQuery.isEmpty()) return true
-        return entry.item.title.lowercase().contains(normalizedQuery) ||
-            entry.item.textContent.lowercase().contains(normalizedQuery) ||
-            (entry.item.source?.lowercase()?.contains(normalizedQuery) == true) ||
-            entry.tags.any { it.name.lowercase().contains(normalizedQuery) } ||
-            (entry.collection?.name?.lowercase()?.contains(normalizedQuery) == true)
-    }
-
-    private fun entryComparator(
-        filter: ClipboardFilter,
-        sortOrder: SortOrder
-    ): Comparator<ClipboardEntry> = Comparator { a, b ->
-        if (filter == ClipboardFilter.ACTIVE && a.item.pinned != b.item.pinned) {
-            return@Comparator if (a.item.pinned) -1 else 1
-        }
-        when (sortOrder) {
-            SortOrder.UPDATED_DESC -> b.item.updatedAt.compareTo(a.item.updatedAt)
-            SortOrder.CREATED_DESC -> b.item.createdAt.compareTo(a.item.createdAt)
-            SortOrder.TITLE_ASC -> a.item.title.lowercase().compareTo(b.item.title.lowercase())
-        }
     }
 
     private fun resolveTitle(explicitTitle: String?, text: String): String =

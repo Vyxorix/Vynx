@@ -1,5 +1,6 @@
 package com.vyxorix.clyro.feature.tools
 
+import com.vyxorix.clyro.core.ui.ClyroIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,19 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.DataObject
-import androidx.compose.material.icons.outlined.EnhancedEncryption
-import androidx.compose.material.icons.outlined.FindInPage
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Numbers
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -418,7 +406,7 @@ private fun ToolsHubView(
                         label = { Text("All (${ToolkitTool.entries.size})") }
                     )
                 }
-                items(ToolCategory.entries, key = { it.name }) { category ->
+                items(ToolCategory.entries, key = { it.name }, contentType = { "filter_chip" }) { category ->
                     FilterChip(
                         selected = state.selectedCategory == category,
                         onClick = { onSelectCategory(category) },
@@ -428,7 +416,7 @@ private fun ToolsHubView(
             }
         }
 
-        items(visibleTools, key = { it.name }) { tool ->
+        items(visibleTools, key = { it.name }, contentType = { "tool_card" }) { tool ->
             ClyroCard(onClick = { onSelectTool(tool) }) {
                 Row(
                     modifier = Modifier
@@ -583,7 +571,7 @@ private fun ToolDetailWorkspace(
                         )
                         TextButton(onClick = onPasteInput) {
                             Icon(
-                                imageVector = Icons.Outlined.ContentPaste,
+                                imageVector = ClyroIcons.ContentPaste,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -880,17 +868,17 @@ private fun OutputResultSection(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(onClick = onCopy) {
-                        Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Copy")
                     }
                     OutlinedButton(onClick = onApplyToInput) {
-                        Icon(Icons.Outlined.SwapVert, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.SwapVert, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Apply to input")
                     }
                     OutlinedButton(onClick = onSave) {
-                        Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Save result")
                     }
@@ -929,12 +917,12 @@ private fun TextMetricsSection(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCopySummary) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(ClyroIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Copy summary")
                 }
                 OutlinedButton(onClick = onSave) {
-                    Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(ClyroIcons.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Save result")
                 }
@@ -1002,12 +990,12 @@ private fun RegexMatchesSection(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onCopyMatches) {
-                        Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Copy matches")
                     }
                     OutlinedButton(onClick = onSave) {
-                        Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Save result")
                     }
@@ -1078,12 +1066,12 @@ private fun MarkdownPreviewSection(
             if (markdown.isNotBlank()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onCopyRaw) {
-                        Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Copy Markdown")
                     }
                     OutlinedButton(onClick = onSave) {
-                        Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ClyroIcons.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Save as note")
                     }
@@ -1207,15 +1195,15 @@ private fun SaveToolkitResultSheet(
 }
 
 private fun toolIcon(tool: ToolkitTool): ImageVector = when (tool) {
-    ToolkitTool.JSON -> Icons.Outlined.DataObject
-    ToolkitTool.CASE_CONVERTER -> Icons.Outlined.TextFields
-    ToolkitTool.WHITESPACE -> Icons.Outlined.CleaningServices
-    ToolkitTool.COUNTER -> Icons.Outlined.Numbers
-    ToolkitTool.URL -> Icons.Outlined.Link
-    ToolkitTool.BASE64 -> Icons.Outlined.EnhancedEncryption
-    ToolkitTool.SHA256 -> Icons.Outlined.Fingerprint
-    ToolkitTool.REGEX -> Icons.Outlined.FindInPage
-    ToolkitTool.MARKDOWN -> Icons.AutoMirrored.Outlined.Article
+    ToolkitTool.JSON -> ClyroIcons.DataObject
+    ToolkitTool.CASE_CONVERTER -> ClyroIcons.TextFields
+    ToolkitTool.WHITESPACE -> ClyroIcons.CleaningServices
+    ToolkitTool.COUNTER -> ClyroIcons.Numbers
+    ToolkitTool.URL -> ClyroIcons.Link
+    ToolkitTool.BASE64 -> ClyroIcons.EnhancedEncryption
+    ToolkitTool.SHA256 -> ClyroIcons.Fingerprint
+    ToolkitTool.REGEX -> ClyroIcons.FindInPage
+    ToolkitTool.MARKDOWN -> ClyroIcons.Article
 }
 
 private fun ToolkitTool.shortLabel(): String = when (this) {

@@ -7,18 +7,29 @@ import android.provider.OpenableColumns
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vyxorix.clyro.core.designsystem.ClyroAmber
 import com.vyxorix.clyro.core.designsystem.ClyroTheme
+import com.vyxorix.clyro.core.designsystem.DarkBackground
 import com.vyxorix.clyro.domain.model.ClyroQuickAction
 import com.vyxorix.clyro.domain.model.SharedFilePayload
 import com.vyxorix.clyro.domain.model.SharedIntakePayload
@@ -27,6 +38,7 @@ import com.vyxorix.clyro.domain.model.VaultLockState
 import com.vyxorix.clyro.platform.integration.ClyroIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 
 data class WidgetItemOpenRequest(
     val itemId: String,
@@ -43,21 +55,57 @@ class MainActivity : FragmentActivity() {
     private val pendingSharedIntake = MutableStateFlow<SharedIntakePayload?>(null)
     private val pendingQuickAction = MutableStateFlow<ClyroQuickAction?>(null)
     private val pendingOpenItem = MutableStateFlow<WidgetItemOpenRequest?>(null)
+    @Volatile
+    private var keepSplashOnScreen: Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splashScreen.setKeepOnScreenCondition { keepSplashOnScreen }
         enableEdgeToEdge()
 
         if (savedInstanceState == null) {
             dispatchIncomingIntent(intent)
         }
 
-        val container = (application as ClyroApplication).appContainer
+        val app = application as ClyroApplication
 
         setContent {
-            val preferences by container.userPreferencesRepository.userPreferences
-                .collectAsStateWithLifecycle(initialValue = UserPreferences())
-            val lockState by container.vaultSessionManager.lockState
+            var container by remember { mutableStateOf(app.appContainerOrNull) }
+            var initialPreferences by remember { mutableStateOf<UserPreferences?>(null) }
+            val preferencesReady = container != null && initialPreferences != null
+
+            LaunchedEffect(app) {
+                val resolved = app.containerDeferred.await()
+                container = resolved
+                val loadedPrefs = resolved.userPreferencesRepository.userPreferences.first()
+                initialPreferences = loadedPrefs
+                keepSplashOnScreen = false
+            }
+
+            val activeContainer = container
+            val seedPreferences = initialPreferences
+            if (!preferencesReady || activeContainer == null || seedPreferences == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(DarkBackground),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "CLYRO",
+                        color = ClyroAmber,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 4.sp
+                    )
+                }
+                return@setContent
+            }
+
+            val preferences by activeContainer.userPreferencesRepository.userPreferences
+                .collectAsStateWithLifecycle(initialValue = seedPreferences)
+            val lockState by activeContainer.vaultSessionManager.lockState
                 .collectAsStateWithLifecycle()
             val sharedPayload by pendingSharedIntake.collectAsStateWithLifecycle()
             val quickAction by pendingQuickAction.collectAsStateWithLifecycle()
@@ -79,14 +127,14 @@ class MainActivity : FragmentActivity() {
                 val observer = LifecycleEventObserver { _, event ->
                     when (event) {
                         Lifecycle.Event.ON_START -> {
-                            container.vaultSessionManager.checkInactivityTimeout(
+                            activeContainer.vaultSessionManager.checkInactivityTimeout(
                                 preferences.inactivityLockTimeoutSeconds
                             )
                         }
                         Lifecycle.Event.ON_STOP -> {
                             com.vyxorix.clyro.platform.widget.ClyroWidgetUpdater.refresh(this@MainActivity)
                             if (!isChangingConfigurations) {
-                                container.vaultSessionManager.onAppBackgrounded(
+                                activeContainer.vaultSessionManager.onAppBackgrounded(
                                     preferences.autoLockOnBackground
                                 )
                             }
@@ -102,7 +150,7 @@ class MainActivity : FragmentActivity() {
                 if (lockState == VaultLockState.UNLOCKED && preferences.inactivityLockTimeoutSeconds > 0) {
                     while (true) {
                         delay(5_000L)
-                        container.vaultSessionManager.checkInactivityTimeout(
+                        activeContainer.vaultSessionManager.checkInactivityTimeout(
                             preferences.inactivityLockTimeoutSeconds
                         )
                     }
@@ -111,7 +159,7 @@ class MainActivity : FragmentActivity() {
 
             ClyroTheme(themeMode = preferences.themeMode) {
                 ClyroApp(
-                    container = container,
+                    container = activeContainer,
                     pendingSharedIntake = sharedPayload,
                     onSharedIntakeConsumed = { pendingSharedIntake.value = null },
                     pendingQuickAction = quickAction,
@@ -126,7 +174,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onUserInteraction() {
         super.onUserInteraction()
-        val container = (application as? ClyroApplication)?.appContainer
+        val container = (application as? ClyroApplication)?.appContainerOrNull
         container?.vaultSessionManager?.recordUserActivity()
     }
 

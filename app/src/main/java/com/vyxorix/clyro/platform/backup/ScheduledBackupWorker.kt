@@ -18,7 +18,7 @@ class ScheduledBackupWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val container = (applicationContext as? ClyroApplication)?.appContainer
+        val container = (applicationContext as? ClyroApplication)?.containerDeferred?.await()
             ?: return Result.failure()
         val now = container.timeProvider.nowMillis()
         val prefs = container.userPreferencesRepository.userPreferences.first()
