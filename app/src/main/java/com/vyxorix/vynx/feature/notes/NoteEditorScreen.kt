@@ -15,9 +15,11 @@ package com.vyxorix.vynx.feature.notes
 
 import com.vyxorix.vynx.core.ui.VynxIcons
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,6 +76,7 @@ import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -89,8 +92,10 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -140,6 +145,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val PICKER_LOG_TAG = "VynxNoteAttachment"
+
+private data class PickerLaunchDiagnostics(
+    val exceptionClass: String,
+    val message: String,
+    val resolvedHandler: String,
+    val stackTrace: String
+)
+
 private val SUPPORTED_CODE_LANGUAGES = listOf(
     "Kotlin", "Python", "JavaScript", "TypeScript", "SQL", "JSON", "Bash", "HTML/CSS", "Other"
 )
@@ -161,6 +175,8 @@ fun NoteEditorScreen(
     var showCreateCollectionDialog by remember { mutableStateOf(false) }
     var showCollectionPicker by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
+    var lastPickerDiagnostic by remember { mutableStateOf<PickerLaunchDiagnostics?>(null) }
+    var showPickerDiagnosticDialog by remember { mutableStateOf(false) }
     var tagDraft by remember { mutableStateOf("") }
     var zenMode by remember { mutableStateOf(false) }
     var toolbarVisible by remember { mutableStateOf(true) }
@@ -235,12 +251,39 @@ fun NoteEditorScreen(
 
     val launchAttachmentPicker: () -> Unit = {
         onBeforeExternalPicker()
-        val launchedOpenDoc = runCatching {
+        try {
             openDocumentLauncher.launch(arrayOf("*/*"))
-        }.isSuccess
-        if (!launchedOpenDoc) {
+        } catch (error: Exception) {
+            val probeIntent = ActivityResultContracts.OpenDocument().createIntent(context, arrayOf("*/*"))
+            val resolvedHandler = runCatching {
+                probeIntent.resolveActivity(context.packageManager)?.flattenToShortString()
+            }.getOrNull() ?: "none"
+            val stackTrace = error.stackTraceToString()
+            Log.e(
+                PICKER_LOG_TAG,
+                "OpenDocument picker launch failed: ${error::class.java.name}: ${error.message} " +
+                    "(resolvedHandler=$resolvedHandler, action=${probeIntent.action}, type=${probeIntent.type})\n$stackTrace",
+                error
+            )
+            lastPickerDiagnostic = PickerLaunchDiagnostics(
+                exceptionClass = error::class.java.name,
+                message = error.message ?: "No detail message",
+                resolvedHandler = resolvedHandler,
+                stackTrace = stackTrace
+            )
+            val userMessage = when (error) {
+                is ActivityNotFoundException -> "No compatible file picker app is available on this device."
+                else -> "Unable to open the file picker (${error::class.java.simpleName})."
+            }
             scope.launch {
-                snackbarHostState.showSnackbar("No compatible file picker app is available on this device.")
+                val result = snackbarHostState.showSnackbar(
+                    message = userMessage,
+                    actionLabel = "Details",
+                    duration = SnackbarDuration.Long
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    showPickerDiagnosticDialog = true
+                }
             }
         }
     }
@@ -823,6 +866,64 @@ fun NoteEditorScreen(
                 showCreateCollectionDialog = false
             },
             onDismiss = { showCreateCollectionDialog = false }
+        )
+    }
+
+    val pickerDiagnostic = lastPickerDiagnostic
+    if (showPickerDiagnosticDialog && pickerDiagnostic != null) {
+        val diagnosticText = buildString {
+            appendLine("Exception: ${pickerDiagnostic.exceptionClass}")
+            appendLine("Message: ${pickerDiagnostic.message}")
+            appendLine("Resolved OpenDocument handler: ${pickerDiagnostic.resolvedHandler}")
+            appendLine()
+            append(pickerDiagnostic.stackTrace)
+        }
+        AlertDialog(
+            onDismissRequest = { showPickerDiagnosticDialog = false },
+            title = { Text("Picker Launch Diagnostics") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "${pickerDiagnostic.exceptionClass}: ${pickerDiagnostic.message}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Text(
+                        text = "Resolved OpenDocument handler: ${pickerDiagnostic.resolvedHandler}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = pickerDiagnostic.stackTrace,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        AndroidClipboardHelper.copyText(
+                            context,
+                            "Vynx Picker Diagnostics",
+                            diagnosticText
+                        )
+                        showPickerDiagnosticDialog = false
+                    }
+                ) {
+                    Text("Copy")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPickerDiagnosticDialog = false }) {
+                    Text("Close")
+                }
+            }
         )
     }
 }
