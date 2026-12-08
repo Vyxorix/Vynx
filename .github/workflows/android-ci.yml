@@ -162,7 +162,18 @@ jobs:
             exit 1
           fi
           mkdir -p keystore
-          echo "$KEYSTORE_BASE64" | base64 --decode > keystore/vynx-release.jks
+          python3 - <<'PY'
+          import base64, os, re
+          raw = os.environ["KEYSTORE_BASE64"].strip()
+          cleaned = re.sub(r"[^A-Za-z0-9+/=_-]", "", raw).replace("-", "+").replace("_", "/")
+          cleaned += "=" * ((4 - len(cleaned) % 4) % 4)
+          data = base64.b64decode(cleaned)
+          if len(data) < 64:
+              raise SystemExit(f"Decoded keystore looks too small ({len(data)} bytes)")
+          with open("keystore/vynx-release.jks", "wb") as fh:
+              fh.write(data)
+          print(f"Decoded keystore/vynx-release.jks ({len(data)} bytes)")
+          PY
 
       - name: Build signed release APK
         env:
