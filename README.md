@@ -46,7 +46,7 @@ Every ordinary workspace item — notes, Markdown documents, code snippets, clip
 ### Direct download (recommended)
 
 1. Go to [Releases](https://github.com/Vyxorix/Vynx/releases/latest)
-2. Download `app-release.apk`
+2. Download `Vynx.apk`
 3. Enable "Install from unknown sources" in Android Settings if prompted
 4. Open the downloaded APK and install
 

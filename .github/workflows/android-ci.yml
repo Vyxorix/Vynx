@@ -64,7 +64,7 @@ jobs:
         if: "!startsWith(github.ref, 'refs/tags/v')"
         run: |
           UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
-          SIGNED_APK="app/build/outputs/apk/release/app-release-signed.apk"
+          SIGNED_APK="app/build/outputs/apk/release/Vynx.apk"
           DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
           if [ ! -f "$DEBUG_KEYSTORE" ]; then
             mkdir -p "$HOME/.android"
@@ -104,7 +104,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: Vynx-release-test
-          path: app/build/outputs/apk/release/app-release-signed.apk
+          path: app/build/outputs/apk/release/Vynx.apk
           retention-days: 7
           if-no-files-found: error
 
@@ -183,11 +183,14 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease --stacktrace
 
+      - name: Rename release APK to Vynx.apk
+        run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/Vynx.apk
+
       - name: Upload release APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: Vynx-release
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/release/Vynx.apk
           retention-days: 30
           if-no-files-found: error
 
@@ -199,7 +202,7 @@ jobs:
             ## Vynx ${{ github.ref_name }}
 
             ### Installation
-            Download the APK below and install it on your Android device.
+            Download `Vynx.apk` below and install it on your Android device.
             You may need to enable "Install from unknown sources" in your device settings.
 
             ### What's new
@@ -207,7 +210,7 @@ jobs:
 
             ### Verification
             This APK is signed with the Vyxorix release key.
-          files: app/build/outputs/apk/release/app-release.apk
+          files: app/build/outputs/apk/release/Vynx.apk
           draft: false
           prerelease: false
         env:
