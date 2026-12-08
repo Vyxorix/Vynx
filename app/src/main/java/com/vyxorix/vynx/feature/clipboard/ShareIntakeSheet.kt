@@ -88,7 +88,7 @@ fun ShareIntakeSheet(
 
             if (payload.rejectedVideoCount > 0) {
                 Text(
-                    text = "${payload.rejectedVideoCount} video file(s) skipped — video is out of scope for VYNX v1.",
+                    text = "${payload.rejectedVideoCount} video file(s) skipped — video is out of scope for Vynx v1.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )

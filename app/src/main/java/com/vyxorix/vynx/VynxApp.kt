@@ -5,6 +5,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,10 +15,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -26,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -264,6 +269,7 @@ private fun VynxAppContent(
     if (appLockedByGate) {
         val vaultViewModel = resolveVaultViewModel()
         val vaultState by vaultViewModel.uiState.collectAsStateWithLifecycle()
+        var biometricGateError by remember { mutableStateOf<String?>(null) }
         val biometricReady = activity != null &&
             preferences.biometricUnlockEnabled &&
             vaultState.hasBiometricKeyWrapped &&
@@ -274,25 +280,35 @@ private fun VynxAppContent(
             color = MaterialTheme.colorScheme.background
         ) {
             VaultAuthGate(
-                title = "VYNX Locked",
-                subtitle = "Authenticate to unlock VYNX and access your workspace.",
+                title = "Vynx Locked",
+                subtitle = "Authenticate to unlock Vynx and access your workspace.",
                 lockState = vaultState.lockState,
-                authError = vaultState.authError,
+                authError = vaultState.authError ?: biometricGateError,
                 isBusy = vaultState.isBusy,
                 showBiometricButton = biometricReady,
-                onSetupCredential = vaultViewModel::setupCredential,
-                onUnlockWithPassword = vaultViewModel::unlockWithPassword,
+                onSetupCredential = { c1, c2 ->
+                    vaultViewModel.setupCredential(c1, c2, forVaultDoor = false)
+                },
+                onUnlockWithPassword = { chars ->
+                    biometricGateError = null
+                    vaultViewModel.unlockWithPassword(chars, forVaultDoor = false)
+                },
                 onUnlockWithBiometrics = {
+                    biometricGateError = null
                     val cipher = vaultViewModel.prepareBiometricUnlockCipher()
                     if (activity != null && cipher != null) {
                         BiometricPromptHelper.authenticateWithCipher(
                             activity = activity,
-                            title = "Unlock VYNX",
+                            title = "Unlock Vynx",
                             subtitle = "Verify biometrics to unlock",
                             cipher = cipher,
-                            onSuccess = vaultViewModel::completeBiometricUnlock,
-                            onFailure = { msg -> vaultViewModel.notifyMessage(msg) }
+                            onSuccess = { unlockedCipher ->
+                                vaultViewModel.completeBiometricUnlock(unlockedCipher, forVaultDoor = false)
+                            },
+                            onFailure = { msg -> biometricGateError = msg }
                         )
+                    } else {
+                        biometricGateError = "Biometric unlock unavailable. Use your password or PIN."
                     }
                 }
             )
@@ -528,78 +544,89 @@ private fun VynxAppContent(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = if (isNoteEditorRoute) {
+            WindowInsets(0, 0, 0, 0)
+        } else {
+            ScaffoldDefaults.contentWindowInsets
+        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             if (!isNoteEditorRoute) {
                 val titleInteraction = remember { MutableInteractionSource() }
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    title = {
-                        val titleText = when {
-                            isSettingsRoute -> "Settings"
-                            isVaultRoute -> "Private Vault"
-                            activeTopLevel == TopLevelDestination.HOME -> "VYNX"
-                            else -> activeTopLevel.label
-                        }
-                        val gestureModifier = when {
-                            isVaultRoute -> Modifier
-                            preferences.vaultGestureShortcut == VaultGestureShortcut.DOUBLE_TAP_TITLE ->
-                                Modifier.combinedClickable(
-                                    interactionSource = titleInteraction,
-                                    indication = null,
-                                    onClick = {},
-                                    onDoubleClick = openVault
-                                )
-                            preferences.vaultGestureShortcut == VaultGestureShortcut.LONG_PRESS_TITLE ->
-                                Modifier.combinedClickable(
-                                    interactionSource = titleInteraction,
-                                    indication = null,
-                                    onClick = {},
-                                    onLongClick = openVault
-                                )
-                            else -> Modifier
-                        }
-                        Text(
-                            text = titleText,
-                            modifier = gestureModifier
-                        )
-                    },
-                    navigationIcon = {
-                        if (isSettingsRoute || isVaultRoute) {
-                            IconButton(onClick = { navController.popBackStack() }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                    contentDescription = "Navigate back"
-                                )
+                Column {
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            titleContentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        title = {
+                            val titleText = when {
+                                isSettingsRoute -> "Settings"
+                                isVaultRoute -> "Private Vault"
+                                activeTopLevel == TopLevelDestination.HOME -> "Vynx"
+                                else -> activeTopLevel.label
+                            }
+                            val gestureModifier = when {
+                                isVaultRoute -> Modifier
+                                preferences.vaultGestureShortcut == VaultGestureShortcut.DOUBLE_TAP_TITLE ->
+                                    Modifier.combinedClickable(
+                                        interactionSource = titleInteraction,
+                                        indication = null,
+                                        onClick = {},
+                                        onDoubleClick = openVault
+                                    )
+                                preferences.vaultGestureShortcut == VaultGestureShortcut.LONG_PRESS_TITLE ->
+                                    Modifier.combinedClickable(
+                                        interactionSource = titleInteraction,
+                                        indication = null,
+                                        onClick = {},
+                                        onLongClick = openVault
+                                    )
+                                else -> Modifier
+                            }
+                            Text(
+                                text = titleText,
+                                modifier = gestureModifier
+                            )
+                        },
+                        navigationIcon = {
+                            if (isSettingsRoute || isVaultRoute) {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                        contentDescription = "Navigate back"
+                                    )
+                                }
+                            }
+                        },
+                        actions = {
+                            if (!isSettingsRoute && !isVaultRoute &&
+                                preferences.vaultEntryLocation == VaultEntryLocation.TOP_BAR_DISCREET
+                            ) {
+                                IconButton(onClick = openVault) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Lock,
+                                        contentDescription = "Open Private Vault",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            if (!isSettingsRoute) {
+                                IconButton(onClick = openSettings) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Settings,
+                                        contentDescription = "Open settings"
+                                    )
+                                }
                             }
                         }
-                    },
-                    actions = {
-                        if (!isSettingsRoute && !isVaultRoute &&
-                            preferences.vaultEntryLocation == VaultEntryLocation.TOP_BAR_DISCREET
-                        ) {
-                            IconButton(onClick = openVault) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Lock,
-                                    contentDescription = "Open Private Vault",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                        if (!isSettingsRoute) {
-                            IconButton(onClick = openSettings) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Settings,
-                                    contentDescription = "Open settings"
-                                )
-                            }
-                        }
-                    }
-                )
+                    )
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    )
+                }
             }
         },
         bottomBar = {
@@ -755,6 +782,13 @@ private fun VynxAppContent(
 
             composable<VynxRoute.Vault> {
                 val vaultViewModel = resolveVaultViewModel()
+                DisposableEffect(preferences.appLockEnabled) {
+                    onDispose {
+                        if (activity?.isChangingConfigurations != true) {
+                            vaultViewModel.exitVaultDoor(keepAppSessionUnlocked = preferences.appLockEnabled)
+                        }
+                    }
+                }
                 VaultScreen(
                     viewModel = vaultViewModel,
                     onShowSnackbar = showAppSnackbar

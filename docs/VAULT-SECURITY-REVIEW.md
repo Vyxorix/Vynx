@@ -1,12 +1,12 @@
-# VYNX Vault Security & Boundary Review
+# Vynx Vault Security & Boundary Review
 
 ## 1. Threat Model & Goals
-VYNX’s Private Vault protects user-designated sensitive text, notes, snippets, URLs, and file attachments on Android against:
+Vynx’s Private Vault protects user-designated sensitive text, notes, snippets, URLs, and file attachments on Android against:
 - Accidental leakage through normal UI surfaces (Home Dashboard, Universal Search, FTS index, Clipboard history, Home Screen Widgets, Android Recents screenshots).
 - Casual inspection of SQLite tables or internal files without user authentication.
 - Tampering with encrypted Vault items or exported backups.
 
-VYNX operates offline-only (`no INTERNET permission`) with no user accounts or cloud sync. While the device is unlocked and the Vault session is actively unlocked by the user, the 256-bit Data Encryption Key (`DEK`) is held in process memory until locked, backgrounded, or timed out.
+Vynx operates offline-only (`no INTERNET permission`) with no user accounts or cloud sync. While the device is unlocked and the Vault session is actively unlocked by the user, the 256-bit Data Encryption Key (`DEK`) is held in process memory until locked, backgrounded, or timed out.
 
 ## 2. Cryptographic Design (`VaultCryptoEngine` & `VaultSessionManager`)
 - **Cipher:** `AES/GCM/NoPadding` with 256-bit keys, fresh 96-bit `SecureRandom` IV per encryption, 128-bit authentication tag, and Additional Authenticated Data (`AAD`) binding (`item.id` for DB records, `blobId` for encrypted files, explicit format AAD tags for `.vynxvault` / `.vynxbak`).

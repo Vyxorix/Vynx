@@ -5,9 +5,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -33,6 +35,7 @@ import com.vyxorix.vynx.core.designsystem.DarkBackground
 import com.vyxorix.vynx.domain.model.VynxQuickAction
 import com.vyxorix.vynx.domain.model.SharedFilePayload
 import com.vyxorix.vynx.domain.model.SharedIntakePayload
+import com.vyxorix.vynx.domain.model.ThemeMode
 import com.vyxorix.vynx.domain.model.UserPreferences
 import com.vyxorix.vynx.domain.model.VaultLockState
 import com.vyxorix.vynx.platform.integration.VynxIntents
@@ -47,7 +50,7 @@ data class WidgetItemOpenRequest(
 )
 
 /**
- * Single-activity host for VYNX, managing Share Sheet intake, shortcuts/widgets quick actions,
+ * Single-activity host for Vynx, managing Share Sheet intake, shortcuts/widgets quick actions,
  * lifecycle auto-lock, inactivity locking, and `FLAG_SECURE` screen protection.
  */
 class MainActivity : FragmentActivity() {
@@ -93,7 +96,7 @@ class MainActivity : FragmentActivity() {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "VYNX",
+                        text = "Vynx",
                         color = VynxAmber,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
@@ -154,6 +157,31 @@ class MainActivity : FragmentActivity() {
                             preferences.inactivityLockTimeoutSeconds
                         )
                     }
+                }
+            }
+
+            val useDarkBars = when (preferences.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+            }
+            LaunchedEffect(useDarkBars) {
+                if (useDarkBars) {
+                    enableEdgeToEdge(
+                        statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                        navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    )
+                } else {
+                    enableEdgeToEdge(
+                        statusBarStyle = SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT
+                        ),
+                        navigationBarStyle = SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT
+                        )
+                    )
                 }
             }
 

@@ -600,7 +600,7 @@ object BackupArchiveEngine {
             throw BackupValidationException("Backup ZIP archive is unreadable or corrupted.", err)
         }
         if (!hasAnyZipEntry || result.isEmpty()) {
-            throw BackupValidationException("File is not a valid VYNX backup archive.")
+            throw BackupValidationException("File is not a valid Vynx backup archive.")
         }
         return result
     }

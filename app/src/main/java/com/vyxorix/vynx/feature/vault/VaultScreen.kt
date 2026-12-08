@@ -171,7 +171,9 @@ fun VaultScreen(
                 title = "Unlock Private Vault",
                 subtitle = "Verify biometrics to unwrap Vault encryption key",
                 cipher = cipher,
-                onSuccess = viewModel::completeBiometricUnlock,
+                onSuccess = { authenticatedCipher ->
+                    viewModel.completeBiometricUnlock(authenticatedCipher, forVaultDoor = true)
+                },
                 onFailure = { msg -> viewModel.notifyMessage(msg) }
             )
         } else {
@@ -179,25 +181,30 @@ fun VaultScreen(
         }
     }
 
-    if (state.lockState != VaultLockState.UNLOCKED) {
+    if (!state.isVaultDoorUnlocked || state.lockState != VaultLockState.UNLOCKED) {
         val biometricReady = activity != null &&
             state.biometricEnabled &&
             state.hasBiometricKeyWrapped &&
             BiometricPromptHelper.isStrongBiometricAvailable(context)
+        val effectiveGateState = if (state.lockState == VaultLockState.UNCONFIGURED) {
+            VaultLockState.UNCONFIGURED
+        } else {
+            VaultLockState.LOCKED
+        }
 
         VaultAuthGate(
             title = "Private Vault",
-            subtitle = if (state.lockState == VaultLockState.UNCONFIGURED) {
+            subtitle = if (effectiveGateState == VaultLockState.UNCONFIGURED) {
                 "Create a password or PIN to protect Vault notes, files, and optional App Lock."
             } else {
                 "Authenticate to decrypt your Vault items in memory."
             },
-            lockState = state.lockState,
+            lockState = effectiveGateState,
             authError = state.authError,
             isBusy = state.isBusy,
             showBiometricButton = biometricReady,
-            onSetupCredential = viewModel::setupCredential,
-            onUnlockWithPassword = viewModel::unlockWithPassword,
+            onSetupCredential = { c1, c2 -> viewModel.setupCredential(c1, c2, forVaultDoor = true) },
+            onUnlockWithPassword = { chars -> viewModel.unlockWithPassword(chars, forVaultDoor = true) },
             onUnlockWithBiometrics = launchBiometricUnlock,
             modifier = modifier
         )

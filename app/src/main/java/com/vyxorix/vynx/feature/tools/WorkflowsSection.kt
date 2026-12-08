@@ -220,7 +220,9 @@ fun WorkflowEditorSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
@@ -566,7 +568,9 @@ fun RunWorkflowSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
@@ -620,7 +624,6 @@ fun RunWorkflowSheet(
                     onValueChange = { inputText = it },
                     placeholder = { Text("Enter text to run through ${workflow.steps.size} steps…") },
                     minLines = 3,
-                    maxLines = 7,
                     modifier = Modifier.fillMaxWidth()
                 )
 

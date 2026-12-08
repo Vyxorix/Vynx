@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="vynx_dark_bg">#0B0B0F</color>
-    <color name="vynx_icon_bg">#202123</color>
+    <color name="vynx_icon_bg">#26252A</color>
     <color name="vynx_amber_accent">#FFB020</color>
 </resources>

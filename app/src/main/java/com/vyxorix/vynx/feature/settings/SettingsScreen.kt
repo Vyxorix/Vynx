@@ -762,7 +762,7 @@ private fun SettingsContent(
         item {
             VynxSettingsRow(
                 title = "App Lock",
-                subtitle = "Require authentication whenever VYNX opens or returns from background",
+                subtitle = "Require authentication whenever Vynx opens or returns from background",
                 icon = VynxIcons.Security,
                 onClick = { onAppLockChanged(!preferences.appLockEnabled) },
                 trailingContent = {
@@ -792,27 +792,29 @@ private fun SettingsContent(
         }
 
         item {
-            VynxCard {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Discreet Vault entry button",
-                        style = MaterialTheme.typography.titleMedium
+            val showTopBarIcon = preferences.vaultEntryLocation == VaultEntryLocation.TOP_BAR_DISCREET
+            VynxSettingsRow(
+                title = "Top bar Vault lock icon",
+                subtitle = "Show lock icon in the top bar (turn off to hide Vault from casual view; access via Settings or title gesture)",
+                icon = Icons.Outlined.Lock,
+                onClick = {
+                    onVaultEntryLocationSelected(
+                        if (showTopBarIcon) VaultEntryLocation.SETTINGS_ONLY
+                        else VaultEntryLocation.TOP_BAR_DISCREET
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        VaultEntryLocation.entries.forEach { location ->
-                            FilterChip(
-                                selected = preferences.vaultEntryLocation == location,
-                                onClick = { onVaultEntryLocationSelected(location) },
-                                label = { Text(location.label) }
+                },
+                trailingContent = {
+                    Switch(
+                        checked = showTopBarIcon,
+                        onCheckedChange = { checked ->
+                            onVaultEntryLocationSelected(
+                                if (checked) VaultEntryLocation.TOP_BAR_DISCREET
+                                else VaultEntryLocation.SETTINGS_ONLY
                             )
                         }
-                    }
+                    )
                 }
-            }
+            )
         }
 
         item {
@@ -987,7 +989,7 @@ private fun SettingsContent(
 
         item {
             VynxSettingsRow(
-                title = "VYNX v${BuildConfig.VERSION_NAME}",
+                title = "Vynx v${BuildConfig.VERSION_NAME}",
                 subtitle = "Package ${BuildConfig.APPLICATION_ID} · GNU GPL-3.0",
                 icon = Icons.Outlined.Info
             )
@@ -1044,7 +1046,7 @@ private fun OpenSourceLicensesDialog(
     onDismiss: () -> Unit
 ) {
     val licenses = listOf(
-        "VYNX (Vyxorix)" to "GNU General Public License v3.0 (GPL-3.0)",
+        "Vynx (Vyxorix)" to "GNU General Public License v3.0 (GPL-3.0)",
         "Kotlin & Kotlin Coroutines & Kotlin Serialization" to "Apache License 2.0",
         "Jetpack Compose BOM & Material 3" to "Apache License 2.0",
         "AndroidX Core, Activity, Lifecycle, Navigation" to "Apache License 2.0",
@@ -1060,7 +1062,7 @@ private fun OpenSourceLicensesDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "VYNX includes zero analytics, ad, or closed-source proprietary SDKs. All third-party runtime libraries are GPL-3.0 compatible:",
+                    text = "Vynx includes zero analytics, ad, or closed-source proprietary SDKs. All third-party runtime libraries are GPL-3.0 compatible:",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

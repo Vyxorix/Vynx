@@ -443,7 +443,7 @@ private fun ClipboardContent(
             val emptyDescription = when {
                 hasActiveSubFilters -> "Try clearing your search query or tag/collection filters."
                 state.selectedFilter == ClipboardFilter.ACTIVE ->
-                    "Tap Capture clipboard above to save your current system clipboard, add text manually, or share text into VYNX from any app."
+                    "Tap Capture clipboard above to save your current system clipboard, add text manually, or share text into Vynx from any app."
                 else -> "Items moved to ${state.selectedFilter.label} will appear here."
             }
             VynxEmptyState(

@@ -87,5 +87,35 @@ class VaultSessionManagerTest {
         now += 61_000L
         manager.checkInactivityTimeout(timeoutSeconds = 60)
         assertEquals(VaultLockState.LOCKED, manager.lockState.value)
+        assertFalse(manager.vaultDoorUnlocked.value)
+    }
+
+    @Test
+    fun appLockUnlockDoesNotBypassVaultDoorAndClosingVaultRelocksDoor() {
+        val manager = VaultSessionManager(
+            metadataStore = FileSecurityMetadataStore(tempFolder.newFile("vault_door_meta.json").apply { delete() }),
+            biometricKeyManager = noOpBiometricManager,
+            timeProvider = TimeProvider { 10_000L },
+            pbkdf2Iterations = 10_000
+        )
+
+        assertEquals(UnlockOutcome.Unlocked, manager.setupCredential("123456".toCharArray(), forVaultDoor = false))
+        assertEquals(VaultLockState.UNLOCKED, manager.lockState.value)
+        assertFalse(manager.vaultDoorUnlocked.value)
+
+        // Explicit Vault Door authentication unlocks Vault surface
+        assertEquals(UnlockOutcome.Unlocked, manager.unlockWithPassword("123456".toCharArray(), forVaultDoor = true))
+        assertTrue(manager.vaultDoorUnlocked.value)
+
+        // Leaving Vault with App Lock enabled keeps app session unlocked while re-locking Vault door
+        manager.closeVaultDoor(keepAppSessionUnlocked = true)
+        assertEquals(VaultLockState.UNLOCKED, manager.lockState.value)
+        assertFalse(manager.vaultDoorUnlocked.value)
+
+        // Leaving Vault with App Lock disabled wipes session key completely
+        assertEquals(UnlockOutcome.Unlocked, manager.unlockWithPassword("123456".toCharArray(), forVaultDoor = true))
+        manager.closeVaultDoor(keepAppSessionUnlocked = false)
+        assertEquals(VaultLockState.LOCKED, manager.lockState.value)
+        assertFalse(manager.vaultDoorUnlocked.value)
     }
 }

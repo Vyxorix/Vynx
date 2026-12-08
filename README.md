@@ -1,6 +1,6 @@
-# VYNX
+# Vynx
 
-**VYNX** (`com.vyxorix.vynx`) is a free, open-source, offline-first, privacy-first personal productivity workspace and encrypted Private Vault for Android, built with Kotlin, Jetpack Compose, and Material 3 under **GNU GPL-3.0**.
+**Vynx** (`com.vyxorix.vynx`) is a free, open-source, offline-first, privacy-first personal productivity workspace and encrypted Private Vault for Android, built with Kotlin, Jetpack Compose, and Material 3 under **GNU GPL-3.0**.
 
 ## Core Principles
 - **Offline-first & zero network:** No `INTERNET` permission, no accounts, no cloud dependencies, no analytics, no telemetry, and no advertising SDKs.
@@ -17,7 +17,7 @@
 - **Backup, Restore & Android Integration:** Authenticated `.vynxbak` & portable `.zip` exports with SHA-256 verification, non-mutating restore preview + conflict strategies (`Skip`, `Replace`, `Keep both`), WorkManager scheduled folder backups, Home Screen Widget, and App Shortcuts.
 
 ## Building & CI Verification
-VYNX targets Android API **26–37** (`compileSdk = 37`, `targetSdk = 37`, JDK 17, Gradle 9.6.0). All builds, lint, unit/Robolectric tests, and release/debug APKs are validated via `.github/workflows/android-ci.yml`:
+Vynx targets Android API **26–37** (`compileSdk = 37`, `targetSdk = 37`, JDK 17, Gradle 9.6.0). All builds, lint, unit/Robolectric tests, and release/debug APKs are validated via `.github/workflows/android-ci.yml`:
 ```bash
 gradle testDebugUnitTest --stacktrace
 gradle lintDebug --stacktrace

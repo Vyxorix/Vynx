@@ -151,7 +151,7 @@ fun ToolsScreen(
     }
 
     val copyOutput: (String) -> Unit = { value ->
-        if (AndroidClipboardHelper.copyText(context, activeTool?.title ?: "VYNX", value)) {
+        if (AndroidClipboardHelper.copyText(context, activeTool?.title ?: "Vynx", value)) {
             viewModel.notifyMessage("Copied to clipboard")
         } else {
             viewModel.notifyMessage("Unable to copy to clipboard")
@@ -1219,7 +1219,7 @@ private fun ToolkitTool.shortLabel(): String = when (this) {
 }
 
 private fun ToolkitTool.inputPlaceholder(): String = when (this) {
-    ToolkitTool.JSON -> "{\"name\":\"VYNX\",\"offline\":true}"
+    ToolkitTool.JSON -> "{\"name\":\"Vynx\",\"offline\":true}"
     ToolkitTool.CASE_CONVERTER -> "Enter text to convert case…"
     ToolkitTool.WHITESPACE -> "Paste messy text with extra spaces or blank lines…"
     ToolkitTool.COUNTER -> "Type or paste text to count words and characters…"

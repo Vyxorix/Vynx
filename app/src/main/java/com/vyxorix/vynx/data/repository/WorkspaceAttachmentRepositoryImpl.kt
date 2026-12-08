@@ -186,7 +186,7 @@ class WorkspaceAttachmentRepositoryImpl(
 
     private fun validateSupportedAttachment(mimeType: String, sizeBytes: Int) {
         if (mimeType.lowercase().startsWith("video/")) {
-            throw IllegalArgumentException("Video files are not supported in VYNX v1.")
+            throw IllegalArgumentException("Video files are not supported in Vynx v1.")
         }
         if (sizeBytes > MAX_ATTACHMENT_BYTES) {
             throw IllegalArgumentException("Attachment exceeds maximum size of 16 MB.")

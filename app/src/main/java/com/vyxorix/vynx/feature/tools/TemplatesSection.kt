@@ -240,7 +240,9 @@ fun TemplateEditorSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
@@ -295,7 +297,6 @@ fun TemplateEditorSheet(
                     label = { Text("Template body") },
                     placeholder = { Text("Hello {{name}},\nYour request regarding {{topic}} is ready.") },
                     minLines = 4,
-                    maxLines = 8,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -376,7 +377,9 @@ fun ApplyTemplateSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier

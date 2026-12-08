@@ -45,7 +45,7 @@ object AndroidClipboardHelper {
     fun copyText(context: Context, label: String, text: String): Boolean {
         val manager = context.getSystemService(ClipboardManager::class.java) ?: return false
         return runCatching {
-            val clipLabel = label.ifBlank { "VYNX" }
+            val clipLabel = label.ifBlank { "Vynx" }
             manager.setPrimaryClip(ClipData.newPlainText(clipLabel, text))
             true
         }.getOrDefault(false)

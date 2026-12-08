@@ -190,7 +190,7 @@ class VaultRepositoryImpl(
     ): VaultItem = withContext(dispatchers.io) {
         val dek = sessionManager.requireUnlockedDek()
         if (mimeType.trim().lowercase().startsWith("video/")) {
-            throw IllegalArgumentException("Video files are excluded from VYNX v1 scope.")
+            throw IllegalArgumentException("Video files are excluded from Vynx v1 scope.")
         }
         val cleanFileName = fileName.trim().ifEmpty { "attachment" }
         val resolvedType = when {

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
@@ -31,13 +33,16 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.core.content.FileProvider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -157,80 +162,139 @@ fun NoteEditorScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            viewModel.flushAutosave()
-                            onNavigateBack()
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    navigationIcon = {
+                        IconButton(
+                            onClick = {
+                                viewModel.flushAutosave()
+                                onNavigateBack()
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                contentDescription = "Save and go back"
+                            )
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = "Save and go back"
-                        )
-                    }
-                },
-                title = {
-                    Column {
-                        Text(
-                            text = if (state.contentFormat == NoteFormat.CODE) {
-                                "Code snippet"
-                            } else {
-                                "Note editor"
-                            },
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        if (state.autosaveStatus.label.isNotEmpty()) {
+                    },
+                    title = {
+                        Column {
                             Text(
-                                text = state.autosaveStatus.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    if (state.contentFormat == NoteFormat.MARKDOWN || state.contentFormat == NoteFormat.RICH_TEXT) {
-                        IconButton(onClick = viewModel::togglePreview) {
-                            Icon(
-                                imageVector = if (state.isPreviewMode) {
-                                    Icons.Outlined.Edit
+                                text = if (state.contentFormat == NoteFormat.CODE) {
+                                    "Code snippet"
                                 } else {
-                                    VynxIcons.Visibility
+                                    "Note editor"
                                 },
-                                contentDescription = if (state.isPreviewMode) "Edit mode" else "Preview Markdown"
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            if (state.autosaveStatus.label.isNotEmpty()) {
+                                Text(
+                                    text = state.autosaveStatus.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        if (state.contentFormat == NoteFormat.MARKDOWN || state.contentFormat == NoteFormat.RICH_TEXT) {
+                            IconButton(onClick = viewModel::togglePreview) {
+                                Icon(
+                                    imageVector = if (state.isPreviewMode) {
+                                        Icons.Outlined.Edit
+                                    } else {
+                                        VynxIcons.Visibility
+                                    },
+                                    contentDescription = if (state.isPreviewMode) "Edit mode" else "Preview Markdown"
+                                )
+                            }
+                        }
+                        IconButton(onClick = viewModel::togglePinned) {
+                            Icon(
+                                imageVector = VynxIcons.PushPin,
+                                contentDescription = if (state.pinned) "Unpin" else "Pin",
+                                tint = if (state.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    }
-                    IconButton(onClick = viewModel::togglePinned) {
-                        Icon(
-                            imageVector = VynxIcons.PushPin,
-                            contentDescription = if (state.pinned) "Unpin" else "Pin",
-                            tint = if (state.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = viewModel::toggleFavorite) {
-                        Icon(
-                            imageVector = if (state.favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = if (state.favorite) "Unfavorite" else "Favorite",
-                            tint = if (state.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (state.itemId != null) {
-                        IconButton(onClick = { showDeleteDialog = true }) {
+                        IconButton(onClick = viewModel::toggleFavorite) {
                             Icon(
-                                imageVector = VynxIcons.DeleteOutline,
-                                contentDescription = "Move to Trash",
-                                tint = MaterialTheme.colorScheme.error
+                                imageVector = if (state.favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = if (state.favorite) "Unfavorite" else "Favorite",
+                                tint = if (state.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                        if (state.itemId != null) {
+                            IconButton(onClick = { showDeleteDialog = true }) {
+                                Icon(
+                                    imageVector = VynxIcons.DeleteOutline,
+                                    contentDescription = "Move to Trash",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                )
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                )
+            }
+        },
+        bottomBar = {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp
+            ) {
+                Column(modifier = Modifier.navigationBarsPadding()) {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                if (state.content.isNotBlank() &&
+                                    AndroidClipboardHelper.copyText(context, state.title, state.content)
+                                ) {
+                                    scope.launch { snackbarHostState.showSnackbar("Copied to clipboard") }
+                                }
+                            },
+                            enabled = state.content.isNotBlank(),
+                            modifier = Modifier
+                                .weight(1f)
+                                .sizeIn(minHeight = 44.dp)
+                        ) {
+                            Icon(imageVector = VynxIcons.ContentCopy, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Copy")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (state.content.isNotBlank()) {
+                                    AndroidClipboardHelper.shareText(context, state.title, state.content)
+                                }
+                            },
+                            enabled = state.content.isNotBlank(),
+                            modifier = Modifier
+                                .weight(1f)
+                                .sizeIn(minHeight = 44.dp)
+                        ) {
+                            Icon(imageVector = Icons.Outlined.Share, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Share")
                         }
                     }
                 }
-            )
+            }
         }
     ) { innerPadding ->
         if (state.isLoading) {
@@ -243,6 +307,7 @@ fun NoteEditorScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -443,42 +508,7 @@ fun NoteEditorScreen(
                     }
                 }
 
-                // Quick Copy & Share actions
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TextButton(
-                        onClick = {
-                            if (state.content.isNotBlank() &&
-                                AndroidClipboardHelper.copyText(context, state.title, state.content)
-                            ) {
-                                scope.launch { snackbarHostState.showSnackbar("Copied to clipboard") }
-                            }
-                        },
-                        enabled = state.content.isNotBlank(),
-                        modifier = Modifier.sizeIn(minHeight = 48.dp)
-                    ) {
-                        Icon(imageVector = VynxIcons.ContentCopy, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Copy")
-                    }
-                    TextButton(
-                        onClick = {
-                            if (state.content.isNotBlank()) {
-                                AndroidClipboardHelper.shareText(context, state.title, state.content)
-                            }
-                        },
-                        enabled = state.content.isNotBlank(),
-                        modifier = Modifier.sizeIn(minHeight = 48.dp)
-                    ) {
-                        Icon(imageVector = Icons.Outlined.Share, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Share")
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }

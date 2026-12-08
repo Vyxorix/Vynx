@@ -77,7 +77,9 @@ fun VaultEntryEditorSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
@@ -130,7 +132,6 @@ fun VaultEntryEditorSheet(
                     onValueChange = { textContent = it },
                     label = { Text("Encrypted content") },
                     minLines = 4,
-                    maxLines = 8,
                     textStyle = if (selectedType == ContentType.CODE_SNIPPET) {
                         MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)
                     } else {
@@ -180,7 +181,9 @@ fun MoveFromWorkspaceSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
@@ -251,7 +254,9 @@ fun VaultBackupPassphraseSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
@@ -309,7 +314,9 @@ fun VaultBackupPreviewImportSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
@@ -393,7 +400,9 @@ fun VaultAttachmentViewerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onClose,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
@@ -477,7 +486,9 @@ fun ChangeVaultCredentialSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier

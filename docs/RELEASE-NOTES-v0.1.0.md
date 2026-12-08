@@ -1,7 +1,7 @@
-# VYNX v0.1.0 Release Notes
+# Vynx v0.1.0 Release Notes
 
 ## Overview
-Initial v0.1.0 release of **VYNX**, an offline-first, privacy-first personal productivity workspace and encrypted Private Vault for Android (`com.vyxorix.vynx`, GNU GPL-3.0).
+Initial v0.1.0 release of **Vynx**, an offline-first, privacy-first personal productivity workspace and encrypted Private Vault for Android (`com.vyxorix.vynx`, GNU GPL-3.0).
 
 ## Highlights
 - **Core Workspace & Organization:** Home overview dashboard, nested collections with custom accent colors and icons, tags, bulk actions, archive, and recoverable Trash.
@@ -15,7 +15,7 @@ Initial v0.1.0 release of **VYNX**, an offline-first, privacy-first personal pro
 ## Explicitly Excluded / Deferred in v1
 - **Background clipboard polling:** Intentionally skipped to respect Android restrictions and privacy expectations; clipboard capture is strictly explicit in-foreground or via Share Sheet.
 - **Video attachments:** Explicitly out of scope for v1 (`video/*` MIME types are rejected cleanly).
-- **Cloud sync / telemetry / analytics / user-defined database schemas:** Excluded by design; VYNX declares zero `INTERNET` permission.
+- **Cloud sync / telemetry / analytics / user-defined database schemas:** Excluded by design; Vynx declares zero `INTERNET` permission.
 
 ## Build Artifacts & Verification
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk` (CI artifact: `vynx-debug-apk`)
@@ -23,7 +23,7 @@ Initial v0.1.0 release of **VYNX**, an offline-first, privacy-first personal pro
 - Sign `app-release-unsigned.apk` with your own private release keystore (`apksigner` / Android Studio) prior to public distribution.
 
 ## Third-Party Open-Source Licenses
-All runtime libraries bundled in VYNX are Apache-2.0 licensed and compatible with GNU GPL-3.0:
+All runtime libraries bundled in Vynx are Apache-2.0 licensed and compatible with GNU GPL-3.0:
 - Kotlin Standard Library, Coroutines, Serialization (JetBrains — Apache-2.0)
 - Jetpack Compose & Material 3, AndroidX Core/Activity/Lifecycle/Navigation/Room/DataStore/Biometric/WorkManager (Google AOSP — Apache-2.0)
 - Test-only dependencies: JUnit4 (EPL-1.0), Robolectric (MIT), AndroidX Test / Espresso (Apache-2.0)

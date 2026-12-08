@@ -36,6 +36,9 @@ class VaultSessionManager(
     private val _lockState = MutableStateFlow(computeInitialState())
     val lockState: StateFlow<VaultLockState> = _lockState.asStateFlow()
 
+    private val _vaultDoorUnlocked = MutableStateFlow(false)
+    val vaultDoorUnlocked: StateFlow<Boolean> = _vaultDoorUnlocked.asStateFlow()
+
     val isConfigured: Boolean
         get() = metadataStore.load() != null
 
@@ -84,10 +87,19 @@ class VaultSessionManager(
     fun lock() {
         activeDekBytes?.wipe()
         activeDekBytes = null
+        _vaultDoorUnlocked.value = false
         _lockState.value = if (metadataStore.load() == null) {
             VaultLockState.UNCONFIGURED
         } else {
             VaultLockState.LOCKED
+        }
+    }
+
+    @Synchronized
+    fun closeVaultDoor(keepAppSessionUnlocked: Boolean) {
+        _vaultDoorUnlocked.value = false
+        if (!keepAppSessionUnlocked) {
+            lock()
         }
     }
 
@@ -98,7 +110,7 @@ class VaultSessionManager(
     }
 
     @Synchronized
-    fun setupCredential(credential: CharArray): UnlockOutcome {
+    fun setupCredential(credential: CharArray, forVaultDoor: Boolean = true): UnlockOutcome {
         if (credential.size < MIN_CREDENTIAL_LENGTH) {
             credential.fill('\u0000')
             return UnlockOutcome.Error("Use at least $MIN_CREDENTIAL_LENGTH characters or digits.")
@@ -127,7 +139,7 @@ class VaultSessionManager(
                 passwordWrappedDekBase64 = Base64.getEncoder().encodeToString(wrappedDek)
             )
             metadataStore.save(meta)
-            setActiveDek(dekBytes)
+            setActiveDek(dekBytes, unlockVaultDoor = forVaultDoor)
             UnlockOutcome.Unlocked
         } finally {
             credential.fill('\u0000')
@@ -137,7 +149,7 @@ class VaultSessionManager(
     }
 
     @Synchronized
-    fun unlockWithPassword(credential: CharArray): UnlockOutcome {
+    fun unlockWithPassword(credential: CharArray, forVaultDoor: Boolean = true): UnlockOutcome {
         val meta = metadataStore.load()
         if (meta == null) {
             credential.fill('\u0000')
@@ -187,7 +199,7 @@ class VaultSessionManager(
                 packedCiphertext = wrappedDek
             )
             metadataStore.save(meta.copy(failedAttempts = 0, lockoutUntilMillis = 0L))
-            setActiveDek(dekBytes)
+            setActiveDek(dekBytes, unlockVaultDoor = forVaultDoor)
             UnlockOutcome.Unlocked
         } catch (e: Exception) {
             UnlockOutcome.Error("Unable to decrypt Vault key cleanly.")
@@ -285,14 +297,17 @@ class VaultSessionManager(
     }
 
     @Synchronized
-    fun completeBiometricUnlock(authenticatedDecryptCipher: Cipher): UnlockOutcome {
+    fun completeBiometricUnlock(
+        authenticatedDecryptCipher: Cipher,
+        forVaultDoor: Boolean = true
+    ): UnlockOutcome {
         val meta = metadataStore.load() ?: return UnlockOutcome.NotConfigured
         val wrappedEncoded = meta.biometricWrappedDekBase64 ?: return UnlockOutcome.Error("Biometric unlock not configured.")
         return runCatching {
             val wrapped = Base64.getDecoder().decode(wrappedEncoded)
             val dek = authenticatedDecryptCipher.doFinal(wrapped)
             metadataStore.save(meta.copy(failedAttempts = 0, lockoutUntilMillis = 0L))
-            setActiveDek(dek)
+            setActiveDek(dek, unlockVaultDoor = forVaultDoor)
             UnlockOutcome.Unlocked
         }.getOrElse {
             disableBiometricWrap()
@@ -319,12 +334,15 @@ class VaultSessionManager(
         return (meta.lockoutUntilMillis - timeProvider.nowMillis()).coerceAtLeast(0L)
     }
 
-    private fun setActiveDek(dekBytes: ByteArray) {
+    private fun setActiveDek(dekBytes: ByteArray, unlockVaultDoor: Boolean) {
         activeDekBytes?.wipe()
         activeDekBytes = dekBytes.copyOf()
         dekBytes.wipe()
         lastActivityMillis = timeProvider.nowMillis()
         _lockState.value = VaultLockState.UNLOCKED
+        if (unlockVaultDoor) {
+            _vaultDoorUnlocked.value = true
+        }
     }
 
     private fun calculateLockoutMillis(failures: Int): Long {

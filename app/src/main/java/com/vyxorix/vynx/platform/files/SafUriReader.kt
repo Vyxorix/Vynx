@@ -26,7 +26,7 @@ object SafUriReader {
         val resolver = context.contentResolver
         val mimeType = resolver.getType(uri) ?: "application/octet-stream"
         if (mimeType.lowercase().startsWith("video/")) {
-            throw IllegalArgumentException("Video files are not supported in VYNX v1.")
+            throw IllegalArgumentException("Video files are not supported in Vynx v1.")
         }
 
         var displayName = "attachment"

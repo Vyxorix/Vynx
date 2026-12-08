@@ -54,7 +54,7 @@ fun VynxBottomNavigationBar(
     ) {
         Column(modifier = Modifier.navigationBarsPadding()) {
             HorizontalDivider(
-                thickness = 1.dp,
+                thickness = 0.5.dp,
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             )
             Row(

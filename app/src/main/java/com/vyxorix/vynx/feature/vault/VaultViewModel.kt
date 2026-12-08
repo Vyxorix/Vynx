@@ -32,6 +32,7 @@ import javax.crypto.Cipher
 
 data class VaultUiState(
     val lockState: VaultLockState = VaultLockState.UNCONFIGURED,
+    val isVaultDoorUnlocked: Boolean = false,
     val items: List<VaultItem> = emptyList(),
     val searchQuery: String = "",
     val ordinaryItemsForMove: List<WorkspaceEntry> = emptyList(),
@@ -109,30 +110,36 @@ class VaultViewModel(
     }
 
     val uiState: StateFlow<VaultUiState> = combine(
-        sessionManager.lockState,
+        combine(sessionManager.lockState, sessionManager.vaultDoorUnlocked) { lock, doorUnlocked ->
+            lock to doorUnlocked
+        },
         vaultRepository.observeVaultItems(),
         ordinaryWorkspaceItemsFlow,
         preferencesRepository.userPreferences,
         vaultMetaFlow
-    ) { lockState, items, ordinaryItems, prefs, transient ->
+    ) { lockPair, items, ordinaryItems, prefs, transient ->
+        val (lockState, doorUnlocked) = lockPair
         VaultUiState(
             lockState = lockState,
-            items = items,
-            searchQuery = if (lockState == VaultLockState.UNLOCKED) transient.searchQuery else "",
-            ordinaryItemsForMove = ordinaryItems,
+            isVaultDoorUnlocked = lockState == VaultLockState.UNLOCKED && doorUnlocked,
+            items = if (lockState == VaultLockState.UNLOCKED && doorUnlocked) items else emptyList(),
+            searchQuery = if (lockState == VaultLockState.UNLOCKED && doorUnlocked) transient.searchQuery else "",
+            ordinaryItemsForMove = if (lockState == VaultLockState.UNLOCKED && doorUnlocked) ordinaryItems else emptyList(),
             biometricEnabled = prefs.biometricUnlockEnabled,
             hasBiometricKeyWrapped = sessionManager.hasBiometricKeyWrapped,
             authError = transient.authError,
             lockoutRemainingSeconds = transient.lockoutSeconds,
             isBusy = transient.isBusy,
-            pendingBackupImport = if (lockState == VaultLockState.UNLOCKED) transient.pendingBackupImport else null,
-            viewedAttachment = if (lockState == VaultLockState.UNLOCKED) transient.viewedAttachment else null
+            pendingBackupImport = if (lockState == VaultLockState.UNLOCKED && doorUnlocked) transient.pendingBackupImport else null,
+            viewedAttachment = if (lockState == VaultLockState.UNLOCKED && doorUnlocked) transient.viewedAttachment else null
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = VaultUiState(
             lockState = sessionManager.lockState.value,
+            isVaultDoorUnlocked = sessionManager.lockState.value == VaultLockState.UNLOCKED &&
+                sessionManager.vaultDoorUnlocked.value,
             hasBiometricKeyWrapped = sessionManager.hasBiometricKeyWrapped
         )
     )
@@ -141,7 +148,11 @@ class VaultViewModel(
         authStatus.value = null to ((sessionManager.lockoutRemainingMillis() + 999L) / 1_000L)
     }
 
-    fun setupCredential(credentialChars: CharArray, confirmChars: CharArray) {
+    fun setupCredential(
+        credentialChars: CharArray,
+        confirmChars: CharArray,
+        forVaultDoor: Boolean = true
+    ) {
         if (!credentialChars.contentEquals(confirmChars)) {
             credentialChars.fill('\u0000')
             confirmChars.fill('\u0000')
@@ -153,18 +164,18 @@ class VaultViewModel(
         viewModelScope.launch {
             isBusy.value = true
             val outcome = withContext(dispatchers.default) {
-                sessionManager.setupCredential(credentialChars)
+                sessionManager.setupCredential(credentialChars, forVaultDoor = forVaultDoor)
             }
             isBusy.value = false
             handleUnlockOutcome(outcome)
         }
     }
 
-    fun unlockWithPassword(credentialChars: CharArray) {
+    fun unlockWithPassword(credentialChars: CharArray, forVaultDoor: Boolean = true) {
         viewModelScope.launch {
             isBusy.value = true
             val outcome = withContext(dispatchers.default) {
-                sessionManager.unlockWithPassword(credentialChars)
+                sessionManager.unlockWithPassword(credentialChars, forVaultDoor = forVaultDoor)
             }
             isBusy.value = false
             handleUnlockOutcome(outcome)
@@ -205,13 +216,22 @@ class VaultViewModel(
 
     fun prepareBiometricUnlockCipher(): Cipher? = sessionManager.prepareBiometricUnlockCipher()
 
-    fun completeBiometricUnlock(cipher: Cipher) {
+    fun completeBiometricUnlock(cipher: Cipher, forVaultDoor: Boolean = true) {
         viewModelScope.launch {
             val outcome = withContext(dispatchers.default) {
-                sessionManager.completeBiometricUnlock(cipher)
+                sessionManager.completeBiometricUnlock(cipher, forVaultDoor = forVaultDoor)
             }
             handleUnlockOutcome(outcome)
         }
+    }
+
+    fun exitVaultDoor(keepAppSessionUnlocked: Boolean) {
+        viewedAttachment.value?.second?.fill(0)
+        viewedAttachment.value = null
+        pendingBackupImport.value = null
+        searchQuery.value = ""
+        authStatus.value = null to sessionManager.lockoutRemainingMillis()
+        sessionManager.closeVaultDoor(keepAppSessionUnlocked = keepAppSessionUnlocked)
     }
 
     fun prepareBiometricEnrollmentCipher(): Cipher? = sessionManager.prepareBiometricEnrollmentCipher()

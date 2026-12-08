@@ -97,7 +97,7 @@ object VynxWidgetSnapshotBuilder {
 }
 
 /**
- * Home-screen overview & quick-action widget for VYNX.
+ * Home-screen overview & quick-action widget for Vynx.
  * Operates strictly within Android AppWidget limits and NEVER exposes Private Vault contents.
  */
 class VynxWorkspaceWidgetProvider : AppWidgetProvider() {
@@ -124,7 +124,7 @@ class VynxWorkspaceWidgetProvider : AppWidgetProvider() {
 
     private suspend fun loadSnapshot(appContext: Context): WidgetDisplaySnapshot {
         val app = appContext as? VynxApplication
-            ?: return WidgetDisplaySnapshot("0 active", "Open VYNX", emptyList())
+            ?: return WidgetDisplaySnapshot("0 active", "Open Vynx", emptyList())
         val container = app.containerDeferred.await()
         val prefs = container.userPreferencesRepository.userPreferences.first()
         val dao = container.database.contentItemDao()
@@ -226,7 +226,7 @@ class VynxWorkspaceWidgetProvider : AppWidgetProvider() {
 }
 
 /**
- * Triggers a lightweight refresh on all placed VYNX widgets whenever standard workspace data changes.
+ * Triggers a lightweight refresh on all placed Vynx widgets whenever standard workspace data changes.
  */
 object VynxWidgetUpdater {
     fun refresh(context: Context) {

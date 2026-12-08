@@ -1,7 +1,7 @@
 package com.vyxorix.vynx.domain.model
 
 /**
- * Authentication state of VYNX's encrypted Vault session.
+ * Authentication state of Vynx's encrypted Vault session.
  */
 enum class VaultLockState {
     UNCONFIGURED,
@@ -23,8 +23,8 @@ enum class VaultEntryLocation(val label: String) {
  */
 enum class VaultGestureShortcut(val label: String) {
     NONE("Off"),
-    DOUBLE_TAP_TITLE("Double-tap VYNX title"),
-    LONG_PRESS_TITLE("Long-press VYNX title")
+    DOUBLE_TAP_TITLE("Double-tap Vynx title"),
+    LONG_PRESS_TITLE("Long-press Vynx title")
 }
 
 /**
