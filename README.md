@@ -1,35 +1,115 @@
+<div align="center">
+
 # Vynx
 
-**Vynx** (`com.vyxorix.vynx`) is a free, open-source, offline-first, privacy-first personal productivity workspace and encrypted Private Vault for Android, built with Kotlin, Jetpack Compose, and Material 3 under **GNU GPL-3.0**.
+**Private. Offline. Yours.**
 
-## Core Principles
-- **Offline-first & zero network:** No `INTERNET` permission, no accounts, no cloud dependencies, no analytics, no telemetry, and no advertising SDKs.
-- **Explicit clipboard policy:** Clipboard capture operates 100% manually in the foreground (Paste/Capture actions, manual entry, or Android Share Sheet) — zero hidden background clipboard listeners.
-- **Real cryptographic isolation:** Private Vault notes, snippets, and attachments are encrypted with `AES/GCM/NoPadding` (256-bit keys) in dedicated storage isolated from standard search, recents, and home widgets.
+A free, open-source personal productivity workspace for Android.
+Clipboard manager · Notes · Collections · Text tools · Encrypted vault
 
-## Features (v0.1.0)
-- **Home Dashboard & Organization:** Overview metrics, customizable pinned/recent/favorite sections, nested collections with colors & icons, non-destructive collection deletion, tag management, and bulk actions.
-- **Clipboard Engine:** Manual & foreground clipboard capture, Share Sheet intake (`ACTION_SEND` / `ACTION_SEND_MULTIPLE` for text, URLs, and non-video files), duplicate detection, configurable retention, and Trash recovery.
-- **Notes, Markdown & Code Snippets:** Plain text, Markdown live preview, code snippets with language labels, crash-safe debounced + lifecycle autosave, and local document/image attachments (`FileProvider`).
-- **Universal Search:** Room FTS4 (`unicode61`) + metadata search across ordinary workspace items, collections, tags, and templates, with history and combined filters. Vault items are strictly excluded.
-- **Offline Text Toolkit, Templates & Workflows:** JSON format/validate/minify, Case Converter, Whitespace Cleanup, Word/Char Counter, URL/Base64/SHA-256, Regex Tester, Markdown preview, `{{variable}}` templates, and multi-step local workflows.
-- **App Lock & Private Vault:** Password/PIN + optional `AndroidKeyStore` biometric key wrapping, progressive cooldown, inactivity & background auto-lock, `FLAG_SECURE`, and isolated `vault_items` / `vault_blobs`.
-- **Backup, Restore & Android Integration:** Authenticated `.vynxbak` & portable `.zip` exports with SHA-256 verification, non-mutating restore preview + conflict strategies (`Skip`, `Replace`, `Keep both`), WorkManager scheduled folder backups, Home Screen Widget, and App Shortcuts.
+[![Release](https://img.shields.io/github/v/release/Vyxorix/Vynx?color=FFB020&style=flat-square)](https://github.com/Vyxorix/Vynx/releases/latest)
+[![License](https://img.shields.io/badge/license-GPL--3.0-FFB020?style=flat-square)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-FFB020?style=flat-square)](https://github.com/Vyxorix/Vynx)
 
-## Building & CI Verification
-Vynx targets Android API **26–37** (`compileSdk = 37`, `targetSdk = 37`, JDK 17, Gradle 9.6.0). All builds, lint, unit/Robolectric tests, and release/debug APKs are validated via `.github/workflows/android-ci.yml`:
+[Download APK](https://github.com/Vyxorix/Vynx/releases/latest) · [Privacy Policy](https://vyxorix.github.io/Vynx/privacy-policy) · [Report a bug](https://github.com/Vyxorix/Vynx/issues)
+
+</div>
+
+## What is Vynx
+
+Vynx is a free, open-source Android productivity workspace designed for people who want their notes, clipboard history, reusable text workflows, and sensitive secrets stored strictly on their own device. There are no accounts, no cloud syncing, no telemetry, and zero internet permissions in the application manifest.
+
+Every ordinary workspace item — notes, Markdown documents, code snippets, clipboard captures, collections, tags, templates, and workflows — is stored locally in an indexed Room database with full-text search. Sensitive records and imported files inside the Private Vault are encrypted with Android Keystore-backed AES-GCM and remain isolated from standard workspace search, home widgets, and screenshots.
+
+## Features
+
+| Feature | Description |
+|---|---|
+| Clipboard manager | Save, search, pin, tag and protect clipboard history |
+| Notes & snippets | Plain text, Markdown, rich text, code — with Zen mode |
+| Collections & tags | Organize with nested collections and multiple tags |
+| Universal search | Full-text search across all content types using FTS4 |
+| Text toolkit | 11 offline tools — JSON, Base64, regex, SHA-256 and more |
+| Templates | Reusable text templates with variable substitution |
+| Workflows | Configurable text transformation pipelines |
+| Private vault | AES-GCM encrypted local storage with biometric lock |
+| Backup & restore | Encrypted export and import with integrity verification |
+| App lock | Biometric or PIN lock for the entire app |
+| Widgets & shortcuts | Home screen widgets and app shortcuts |
+
+## Screenshots
+
+> Screenshots coming soon. Download the APK to see it in action.
+
+## Installation
+
+### Direct download (recommended)
+
+1. Go to [Releases](https://github.com/Vyxorix/Vynx/releases/latest)
+2. Download `app-release.apk`
+3. Enable "Install from unknown sources" in Android Settings if prompted
+4. Open the downloaded APK and install
+
+### F-Droid
+
+> F-Droid submission in progress. Coming soon.
+
+### Build from source
+
 ```bash
-gradle testDebugUnitTest --stacktrace
-gradle lintDebug --stacktrace
-gradle compileDebugAndroidTestKotlin --stacktrace
-gradle assembleDebug --stacktrace
-gradle assembleRelease --stacktrace
+git clone https://github.com/Vyxorix/Vynx.git
+cd Vynx
+gradle assembleRelease
 ```
 
-## Documentation
-- [User Guide](docs/USER-GUIDE.md)
-- [Vault Security Architecture & Review](docs/VAULT-SECURITY-REVIEW.md)
-- [Release Notes (v0.1.0)](docs/RELEASE-NOTES-v0.1.0.md)
+Requirements: JDK 17, Gradle 9.6.0, Android SDK (API 37)
+
+## Architecture
+
+Vynx uses a clean single-module layered architecture separating Presentation (Jetpack Compose screens, ViewModels, and Material 3 design system), Domain (models, repository contracts, offline tools, template/workflow engines), Data (Room database, DataStore preferences, repository implementations, FTS4 search), and Platform integrations (Keystore biometric helper, SAF backup worker, Share Sheet, and home widget provider).
+
+| Layer | Technology |
+|---|---|
+| Language | Kotlin |
+| UI | Jetpack Compose + Material 3 |
+| Database | Room + FTS4 |
+| Preferences | DataStore |
+| Async | Coroutines + StateFlow |
+| Navigation | Navigation Compose |
+| Security | Android Keystore + AES-GCM |
+| Background | WorkManager |
+| Build | Gradle with version catalogs |
+| CI | GitHub Actions |
+
+```text
+com.vyxorix.vynx
+├── core/        # Common utils, Room DB, DataStore, design system, navigation, Keystore crypto, UI
+├── data/        # Local storage, FTS4 search helpers, repository implementations
+├── domain/      # Domain models, repository interfaces, text toolkit, template & workflow engines
+├── feature/     # Backup, Clipboard, Collections, Home, Notes, Search, Settings, Tools, Vault
+└── platform/    # BiometricPrompt, Android clipboard/share, SAF reader, WorkManager, Widget
+```
+
+## Privacy
+
+Vynx requests **no internet permission**. All data stays exclusively on your device, with zero analytics, zero ads, and zero cloud servers.
+
+Read the full policy at [https://vyxorix.github.io/Vynx/privacy-policy](https://vyxorix.github.io/Vynx/privacy-policy).
+
+## Contributing
+
+Bug reports and feature requests are welcome via [GitHub Issues](https://github.com/Vyxorix/Vynx/issues).
+
+If you'd like to contribute code, open an issue first to discuss what you'd like to change.
 
 ## License
-Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE).
+
+Vynx is licensed under the [GNU General Public License v3.0](LICENSE).
+
+You are free to use, modify and distribute this software under the terms of the GPL-3.0.
+
+---
+
+<div align="center">
+Built by <a href="https://github.com/Vyxorix">Vyxorix</a>
+</div>
