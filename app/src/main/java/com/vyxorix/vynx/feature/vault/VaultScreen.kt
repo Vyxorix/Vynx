@@ -68,6 +68,7 @@ import com.vyxorix.vynx.BuildConfig
 import com.vyxorix.vynx.core.ui.VynxCard
 import com.vyxorix.vynx.core.ui.VynxConfirmationDialog
 import com.vyxorix.vynx.core.ui.VynxEmptyState
+import com.vyxorix.vynx.core.ui.VynxLinkedText
 import com.vyxorix.vynx.core.ui.VynxTagChip
 import com.vyxorix.vynx.core.ui.ContentTypeBadgeIcon
 import com.vyxorix.vynx.core.ui.formatRelativeTimestamp
@@ -535,7 +536,7 @@ private fun VaultItemCard(
             }
 
             if (item.textContent.isNotBlank()) {
-                Text(
+                VynxLinkedText(
                     text = item.textContent,
                     style = if (item.contentType == ContentType.CODE_SNIPPET) {
                         MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)

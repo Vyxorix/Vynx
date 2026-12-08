@@ -14,7 +14,6 @@
 package com.vyxorix.vynx.feature.settings
 
 import com.vyxorix.vynx.core.ui.VynxIcons
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,6 +73,7 @@ import com.vyxorix.vynx.core.ui.VynxErrorState
 import com.vyxorix.vynx.core.ui.VynxLoadingState
 import com.vyxorix.vynx.core.ui.VynxSettingsRow
 import com.vyxorix.vynx.core.ui.formatFullTimestamp
+import com.vyxorix.vynx.core.ui.openUrlInBrowser
 import com.vyxorix.vynx.domain.model.BackupFormatMode
 import com.vyxorix.vynx.domain.model.SortOrder
 import com.vyxorix.vynx.domain.model.ThemeMode
@@ -302,10 +302,7 @@ fun SettingsScreen(
             onClearSearchHistory = onClearSearchHistory,
             onRequestDeleteWorkspace = { showDeleteWorkspaceDialog = true },
             onOpenUrl = { url ->
-                try {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                    context.startActivity(intent)
-                } catch (_: Exception) {
+                if (!openUrlInBrowser(context, url)) {
                     scope.launch {
                         onShowSnackbar("Could not open link", null, null)
                     }

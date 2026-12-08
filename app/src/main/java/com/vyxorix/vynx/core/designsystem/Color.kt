@@ -40,3 +40,7 @@ val LightOnSurface = Color(0xFF14141B)
 val LightOnSurfaceVariant = Color(0xFF565666)
 val LightOutline = Color(0xFFD6D6E0)
 val LightError = Color(0xFFBA1A1A)
+
+// Clickable URL / hyperlink tokens
+val VynxLinkDark = Color(0xFF58A6FF)
+val VynxLinkLight = Color(0xFF1A73E8)

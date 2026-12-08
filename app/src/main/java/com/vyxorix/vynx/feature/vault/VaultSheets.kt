@@ -43,16 +43,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vyxorix.vynx.core.ui.DetectedLinkActionBar
 import com.vyxorix.vynx.core.ui.VynxAttachmentSource
 import com.vyxorix.vynx.core.ui.VynxAttachmentViewerDialog
 import com.vyxorix.vynx.core.ui.VynxCard
+import com.vyxorix.vynx.core.ui.findDetectedLinks
 import com.vyxorix.vynx.core.ui.formatRelativeTimestamp
+import com.vyxorix.vynx.core.ui.openUrlInBrowser
+import com.vyxorix.vynx.core.ui.rememberLinkVisualTransformation
 import com.vyxorix.vynx.domain.model.ContentType
 import com.vyxorix.vynx.domain.model.NoteFormat
 import com.vyxorix.vynx.domain.model.VaultBackupPreview
@@ -169,10 +174,15 @@ fun VaultEntryEditorSheet(
                     )
                 }
 
+                val context = LocalContext.current
+                val linkVisualTransformation = rememberLinkVisualTransformation()
+                val detectedLinks = remember(textContent) { findDetectedLinks(textContent) }
+
                 TextField(
                     value = textContent,
                     onValueChange = { textContent = it },
                     placeholder = { Text("Encrypted content") },
+                    visualTransformation = linkVisualTransformation,
                     minLines = 5,
                     maxLines = 10,
                     textStyle = TextStyle(
@@ -189,6 +199,14 @@ fun VaultEntryEditorSheet(
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (detectedLinks.isNotEmpty()) {
+                    val primaryLink = detectedLinks.first()
+                    DetectedLinkActionBar(
+                        link = primaryLink,
+                        onOpenClick = { openUrlInBrowser(context, primaryLink.url) }
+                    )
+                }
             }
 
             Row(

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -71,13 +72,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vyxorix.vynx.core.ui.DetectedLinkActionBar
+import com.vyxorix.vynx.core.ui.VynxLinkedText
 import com.vyxorix.vynx.core.ui.VynxTagChip
+import com.vyxorix.vynx.core.ui.findDetectedLinks
+import com.vyxorix.vynx.core.ui.openUrlInBrowser
+import com.vyxorix.vynx.core.ui.rememberLinkVisualTransformation
 import com.vyxorix.vynx.domain.model.CaptureSource
 import com.vyxorix.vynx.domain.model.ClipboardEntry
 import com.vyxorix.vynx.domain.model.WorkspaceCollection
@@ -185,6 +192,10 @@ fun ClipboardEditorSheet(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                val context = LocalContext.current
+                val linkVisualTransformation = rememberLinkVisualTransformation()
+                val detectedLinks = remember(text) { findDetectedLinks(text) }
+
                 TextField(
                     value = text,
                     onValueChange = { text = it },
@@ -194,12 +205,21 @@ fun ClipboardEditorSheet(
                         lineHeight = 22.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     ),
+                    visualTransformation = linkVisualTransformation,
                     minLines = 4,
                     maxLines = 8,
                     shape = fieldShape,
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (detectedLinks.isNotEmpty()) {
+                    val primaryLink = detectedLinks.first()
+                    DetectedLinkActionBar(
+                        link = primaryLink,
+                        onOpenClick = { openUrlInBrowser(context, primaryLink.url) }
+                    )
+                }
 
                 TagChipInput(
                     tags = committedTags,
@@ -441,10 +461,12 @@ fun ClipboardDetailSheet(
                 }
             }
 
-            Text(
-                text = item.textContent,
-                style = MaterialTheme.typography.bodyLarge
-            )
+            SelectionContainer {
+                VynxLinkedText(
+                    text = item.textContent,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -638,7 +638,7 @@ private fun TextDocumentViewer(
                         )
                     } else {
                         SelectionContainer {
-                            Text(
+                            VynxLinkedText(
                                 text = decodedText,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                                 color = MaterialTheme.colorScheme.onBackground

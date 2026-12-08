@@ -63,6 +63,7 @@ import com.vyxorix.vynx.core.ui.VynxCard
 import com.vyxorix.vynx.core.ui.VynxConfirmationDialog
 import com.vyxorix.vynx.core.ui.VynxEmptyState
 import com.vyxorix.vynx.core.ui.VynxErrorState
+import com.vyxorix.vynx.core.ui.VynxLinkedText
 import com.vyxorix.vynx.core.ui.VynxLoadingState
 import com.vyxorix.vynx.core.ui.VynxTagChip
 import com.vyxorix.vynx.core.ui.ContentTypeBadgeIcon
@@ -580,7 +581,7 @@ private fun ClipboardEntryCard(
                 }
             }
 
-            Text(
+            VynxLinkedText(
                 text = item.textContent,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

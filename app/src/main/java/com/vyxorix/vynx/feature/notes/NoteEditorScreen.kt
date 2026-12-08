@@ -58,6 +58,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -116,22 +117,29 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vyxorix.vynx.core.ui.DetectedLinkActionBar
 import com.vyxorix.vynx.core.ui.VynxAttachmentSource
 import com.vyxorix.vynx.core.ui.VynxAttachmentViewerDialog
 import com.vyxorix.vynx.core.ui.VynxConfirmationDialog
+import com.vyxorix.vynx.core.ui.VynxLinkedText
 import com.vyxorix.vynx.core.ui.VynxLoadingState
 import com.vyxorix.vynx.core.ui.VynxMarkdownPreview
+import com.vyxorix.vynx.core.ui.findDetectedLinks
 import com.vyxorix.vynx.core.ui.findHostActivity
+import com.vyxorix.vynx.core.ui.openUrlInBrowser
+import com.vyxorix.vynx.core.ui.rememberLinkVisualTransformation
 import com.vyxorix.vynx.domain.model.NoteFormat
 import com.vyxorix.vynx.domain.model.WorkspaceAttachment
 import com.vyxorix.vynx.feature.clipboard.CollectionPickerDialog
@@ -374,7 +382,7 @@ fun NoteEditorScreen(
                                 }
                             },
                             actions = {
-                                if (state.contentFormat == NoteFormat.MARKDOWN || state.contentFormat == NoteFormat.RICH_TEXT) {
+                                if (state.contentFormat != NoteFormat.CODE) {
                                     IconButton(onClick = viewModel::togglePreview) {
                                         Icon(
                                             imageVector = if (state.isPreviewMode) {
@@ -382,7 +390,13 @@ fun NoteEditorScreen(
                                             } else {
                                                 VynxIcons.Visibility
                                             },
-                                            contentDescription = if (state.isPreviewMode) "Edit mode" else "Preview Markdown"
+                                            contentDescription = if (state.isPreviewMode) {
+                                                "Edit mode"
+                                            } else if (state.contentFormat == NoteFormat.MARKDOWN) {
+                                                "Preview Markdown"
+                                            } else {
+                                                "Reader mode"
+                                            }
                                         )
                                     }
                                 }
@@ -569,6 +583,28 @@ fun NoteEditorScreen(
                         )
 
                         // NoteBody area + Zen Mode trigger button
+                        val linkVisualTransformation = rememberLinkVisualTransformation()
+                        var bodyFieldValue by remember(state.itemId) {
+                            mutableStateOf(TextFieldValue(state.content))
+                        }
+                        LaunchedEffect(state.content) {
+                            if (bodyFieldValue.text != state.content) {
+                                val clampedStart = bodyFieldValue.selection.start.coerceIn(0, state.content.length)
+                                val clampedEnd = bodyFieldValue.selection.end.coerceIn(0, state.content.length)
+                                bodyFieldValue = bodyFieldValue.copy(
+                                    text = state.content,
+                                    selection = TextRange(clampedStart, clampedEnd)
+                                )
+                            }
+                        }
+                        val detectedLinks = remember(state.content) {
+                            findDetectedLinks(state.content)
+                        }
+                        val activeCursorLink = remember(detectedLinks, bodyFieldValue.selection) {
+                            val cursor = bodyFieldValue.selection.start
+                            detectedLinks.firstOrNull { cursor in it.start..it.end }
+                        }
+
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -581,15 +617,35 @@ fun NoteEditorScreen(
                                         .padding(horizontal = 20.dp, vertical = 12.dp)
                                         .verticalScroll(rememberScrollState())
                                 ) {
-                                    VynxMarkdownPreview(
-                                        markdown = state.content,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
+                                    if (state.contentFormat == NoteFormat.MARKDOWN) {
+                                        VynxMarkdownPreview(
+                                            markdown = state.content,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    } else {
+                                        SelectionContainer {
+                                            VynxLinkedText(
+                                                text = state.content.ifBlank { "Nothing to view yet." },
+                                                style = bodyTextStyle,
+                                                color = if (state.content.isBlank()) {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                } else {
+                                                    MaterialTheme.colorScheme.onBackground
+                                                },
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                    }
                                 }
                             } else {
                                 TextField(
-                                    value = state.content,
-                                    onValueChange = viewModel::updateContent,
+                                    value = bodyFieldValue,
+                                    onValueChange = { nextValue ->
+                                        bodyFieldValue = nextValue
+                                        if (nextValue.text != state.content) {
+                                            viewModel.updateContent(nextValue.text)
+                                        }
+                                    },
                                     placeholder = {
                                         Text(
                                             text = bodyPlaceholder,
@@ -601,6 +657,7 @@ fun NoteEditorScreen(
                                         )
                                     },
                                     textStyle = bodyTextStyle,
+                                    visualTransformation = linkVisualTransformation,
                                     minLines = 10,
                                     maxLines = Int.MAX_VALUE,
                                     colors = immersiveFieldColors,
@@ -649,6 +706,18 @@ fun NoteEditorScreen(
                                     .navigationBarsPadding()
                                     .imePadding()
                             ) {
+                                if (!state.isPreviewMode && activeCursorLink != null) {
+                                    DetectedLinkActionBar(
+                                        link = activeCursorLink,
+                                        onOpenClick = { openUrlInBrowser(context, activeCursorLink.url) },
+                                        onCopyClick = {
+                                            if (AndroidClipboardHelper.copyText(context, "Link", activeCursorLink.url)) {
+                                                scope.launch { snackbarHostState.showSnackbar("Link copied") }
+                                            }
+                                        },
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                                    )
+                                }
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                 )
@@ -893,6 +962,7 @@ private fun ZenModeScreen(
     val zenFieldColors = immersiveNoteFieldColors()
     val bodyTextStyle = noteBodyTextStyle(isCodeFormat)
     val bodyPlaceholder = noteBodyPlaceholder(isCodeFormat, codeLanguage)
+    val linkVisualTransformation = rememberLinkVisualTransformation()
 
     Box(
         modifier = Modifier
@@ -920,6 +990,7 @@ private fun ZenModeScreen(
                 )
             },
             textStyle = bodyTextStyle,
+            visualTransformation = linkVisualTransformation,
             maxLines = Int.MAX_VALUE,
             colors = zenFieldColors,
             modifier = Modifier

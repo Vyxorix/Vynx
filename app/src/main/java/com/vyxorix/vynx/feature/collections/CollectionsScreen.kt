@@ -63,6 +63,7 @@ import com.vyxorix.vynx.core.ui.VynxCollectionCard
 import com.vyxorix.vynx.core.ui.VynxConfirmationDialog
 import com.vyxorix.vynx.core.ui.VynxEmptyState
 import com.vyxorix.vynx.core.ui.VynxErrorState
+import com.vyxorix.vynx.core.ui.VynxLinkedText
 import com.vyxorix.vynx.core.ui.VynxLoadingState
 import com.vyxorix.vynx.core.ui.VynxTagChip
 import com.vyxorix.vynx.core.ui.ContentTypeBadgeIcon
@@ -675,7 +676,7 @@ private fun WorkspaceEntryCard(
                 } else {
                     MaterialTheme.typography.bodyMedium
                 }
-                Text(
+                VynxLinkedText(
                     text = item.textContent,
                     style = bodyStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

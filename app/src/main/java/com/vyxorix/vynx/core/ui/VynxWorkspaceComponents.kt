@@ -239,7 +239,7 @@ fun VynxContentCard(
                 val previewText = remember(item.id, item.updatedAt, item.textContent.length) {
                     if (item.textContent.length > 220) item.textContent.take(220) else item.textContent
                 }
-                Text(
+                VynxLinkedText(
                     text = previewText,
                     style = previewStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

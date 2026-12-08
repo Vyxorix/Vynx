@@ -91,6 +91,7 @@ private val LightChipBorder = BorderStroke(width = 1.dp, color = VynxAmberDark.c
 val LocalVynxCardBorder = staticCompositionLocalOf { DarkCardBorder }
 val LocalVynxChipContainerColor = staticCompositionLocalOf { DarkChipContainerColor }
 val LocalVynxChipBorder = staticCompositionLocalOf { DarkChipBorder }
+val LocalVynxLinkColor = staticCompositionLocalOf { VynxLinkDark }
 
 /**
  * Root Material 3 theme for VYNX supporting System, Light, and Dark modes.
@@ -109,7 +110,8 @@ fun VynxTheme(
     CompositionLocalProvider(
         LocalVynxCardBorder provides if (useDarkTheme) DarkCardBorder else LightCardBorder,
         LocalVynxChipContainerColor provides if (useDarkTheme) DarkChipContainerColor else LightChipContainerColor,
-        LocalVynxChipBorder provides if (useDarkTheme) DarkChipBorder else LightChipBorder
+        LocalVynxChipBorder provides if (useDarkTheme) DarkChipBorder else LightChipBorder,
+        LocalVynxLinkColor provides if (useDarkTheme) VynxLinkDark else VynxLinkLight
     ) {
         MaterialTheme(
             colorScheme = if (useDarkTheme) VynxDarkColorScheme else VynxLightColorScheme,

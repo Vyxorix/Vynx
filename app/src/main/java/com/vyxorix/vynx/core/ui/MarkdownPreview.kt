@@ -28,13 +28,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.vyxorix.vynx.core.designsystem.LocalVynxLinkColor
 
 /**
  * Lightweight offline Markdown renderer for notes and previews.
@@ -54,10 +61,13 @@ fun VynxMarkdownPreview(
         return
     }
 
+    val context = LocalContext.current
     val lines = markdown.lines()
     val codeBg = MaterialTheme.colorScheme.surfaceVariant
     val primaryColor = MaterialTheme.colorScheme.primary
+    val linkColor = LocalVynxLinkColor.current
     val quoteBarColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+    val onLinkClick: (String) -> Unit = { url -> openUrlInBrowser(context, url) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -90,26 +100,26 @@ fun VynxMarkdownPreview(
                 }
                 trimmed.startsWith("### ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("### "), codeBg),
+                        text = parseInlineMarkdown(trimmed.removePrefix("### "), codeBg, linkColor, onLinkClick),
                         style = MaterialTheme.typography.titleMedium,
                         color = primaryColor
                     )
                 }
                 trimmed.startsWith("## ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("## "), codeBg),
+                        text = parseInlineMarkdown(trimmed.removePrefix("## "), codeBg, linkColor, onLinkClick),
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
                 trimmed.startsWith("# ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("# "), codeBg),
+                        text = parseInlineMarkdown(trimmed.removePrefix("# "), codeBg, linkColor, onLinkClick),
                         style = MaterialTheme.typography.headlineMedium
                     )
                 }
                 trimmed.startsWith("> ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("> "), codeBg),
+                        text = parseInlineMarkdown(trimmed.removePrefix("> "), codeBg, linkColor, onLinkClick),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -134,14 +144,14 @@ fun VynxMarkdownPreview(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = parseInlineMarkdown(trimmed.drop(2), codeBg),
+                            text = parseInlineMarkdown(trimmed.drop(2), codeBg, linkColor, onLinkClick),
                             style = MaterialTheme.typography.bodyLarge
                         )
                     }
                 }
                 trimmed.isNotEmpty() -> {
                     Text(
-                        text = parseInlineMarkdown(line, codeBg),
+                        text = parseInlineMarkdown(line, codeBg, linkColor, onLinkClick),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -153,26 +163,83 @@ fun VynxMarkdownPreview(
 
 private fun parseInlineMarkdown(
     text: String,
-    inlineCodeBackground: androidx.compose.ui.graphics.Color
+    inlineCodeBackground: Color,
+    linkColor: Color,
+    onLinkClick: (String) -> Unit
 ): AnnotatedString = buildAnnotatedString {
+    val plainBuffer = StringBuilder()
+    fun flushPlain() {
+        if (plainBuffer.isNotEmpty()) {
+            appendLinkedText(
+                text = plainBuffer.toString(),
+                linkColor = linkColor,
+                onLinkClick = onLinkClick
+            )
+            plainBuffer.setLength(0)
+        }
+    }
+
     var i = 0
     while (i < text.length) {
         when {
+            text.startsWith("[", i) -> {
+                val closeBracket = text.indexOf(']', i + 1)
+                if (closeBracket > i + 1 && closeBracket + 1 < text.length && text[closeBracket + 1] == '(') {
+                    val closeParen = text.indexOf(')', closeBracket + 2)
+                    if (closeParen != -1) {
+                        val label = text.substring(i + 1, closeBracket)
+                        val rawUrl = text.substring(closeBracket + 2, closeParen).trim()
+                        val normalized = normalizeWebUrl(rawUrl)
+                        if (normalized != null) {
+                            flushPlain()
+                            val startOffset = length
+                            append(label)
+                            addLink(
+                                url = LinkAnnotation.Url(
+                                    url = normalized,
+                                    styles = TextLinkStyles(
+                                        style = SpanStyle(
+                                            color = linkColor,
+                                            textDecoration = TextDecoration.Underline
+                                        )
+                                    ),
+                                    linkInteractionListener = LinkInteractionListener { annotation ->
+                                        val target = (annotation as? LinkAnnotation.Url)?.url ?: normalized
+                                        onLinkClick(target)
+                                    }
+                                ),
+                                start = startOffset,
+                                end = startOffset + label.length
+                            )
+                            i = closeParen + 1
+                            continue
+                        }
+                    }
+                }
+                plainBuffer.append(text[i])
+                i++
+            }
             text.startsWith("**", i) -> {
                 val end = text.indexOf("**", i + 2)
                 if (end != -1) {
+                    flushPlain()
                     pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
-                    append(text.substring(i + 2, end))
+                    appendLinkedText(
+                        text = text.substring(i + 2, end),
+                        linkColor = linkColor,
+                        onLinkClick = onLinkClick
+                    )
                     pop()
                     i = end + 2
                 } else {
-                    append(text[i])
+                    plainBuffer.append(text[i])
                     i++
                 }
             }
             text.startsWith("`", i) -> {
                 val end = text.indexOf('`', i + 1)
                 if (end != -1) {
+                    flushPlain()
                     pushStyle(
                         SpanStyle(
                             fontFamily = FontFamily.Monospace,
@@ -183,26 +250,32 @@ private fun parseInlineMarkdown(
                     pop()
                     i = end + 1
                 } else {
-                    append(text[i])
+                    plainBuffer.append(text[i])
                     i++
                 }
             }
             text.startsWith("*", i) -> {
                 val end = text.indexOf('*', i + 1)
                 if (end != -1) {
+                    flushPlain()
                     pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
-                    append(text.substring(i + 1, end))
+                    appendLinkedText(
+                        text = text.substring(i + 1, end),
+                        linkColor = linkColor,
+                        onLinkClick = onLinkClick
+                    )
                     pop()
                     i = end + 1
                 } else {
-                    append(text[i])
+                    plainBuffer.append(text[i])
                     i++
                 }
             }
             else -> {
-                append(text[i])
+                plainBuffer.append(text[i])
                 i++
             }
         }
     }
+    flushPlain()
 }

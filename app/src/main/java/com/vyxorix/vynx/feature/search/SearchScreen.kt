@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -71,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vyxorix.vynx.core.ui.VynxCard
 import com.vyxorix.vynx.core.ui.VynxEmptyState
 import com.vyxorix.vynx.core.ui.VynxErrorState
+import com.vyxorix.vynx.core.ui.VynxLinkedText
 import com.vyxorix.vynx.core.ui.VynxLoadingState
 import com.vyxorix.vynx.core.ui.VynxTagChip
 import com.vyxorix.vynx.core.ui.ContentTypeBadgeIcon
@@ -802,7 +804,7 @@ private fun SearchResultCard(
                 } else {
                     MaterialTheme.typography.bodyMedium
                 }
-                Text(
+                VynxLinkedText(
                     text = item.textContent,
                     style = previewStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -878,14 +880,16 @@ private fun SearchItemPreviewSheet(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = item.textContent,
-                    style = if (item.contentType == ContentType.CODE_SNIPPET) {
-                        MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)
-                    } else {
-                        MaterialTheme.typography.bodyLarge
-                    }
-                )
+                SelectionContainer {
+                    VynxLinkedText(
+                        text = item.textContent,
+                        style = if (item.contentType == ContentType.CODE_SNIPPET) {
+                            MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)
+                        } else {
+                            MaterialTheme.typography.bodyLarge
+                        }
+                    )
+                }
 
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),

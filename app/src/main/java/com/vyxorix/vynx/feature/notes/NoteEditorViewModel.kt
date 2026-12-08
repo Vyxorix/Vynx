@@ -161,7 +161,7 @@ class NoteEditorViewModel(
             it.copy(
                 contentFormat = format,
                 contentType = mappedType,
-                isPreviewMode = if (format == NoteFormat.PLAIN || format == NoteFormat.CODE) false else it.isPreviewMode,
+                isPreviewMode = if (format == NoteFormat.CODE) false else it.isPreviewMode,
                 hasUnsavedChanges = true
             )
         }
