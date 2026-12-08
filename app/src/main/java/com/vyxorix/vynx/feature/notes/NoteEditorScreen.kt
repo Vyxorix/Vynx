@@ -1,12 +1,23 @@
 package com.vyxorix.vynx.feature.notes
 
 import com.vyxorix.vynx.core.ui.VynxIcons
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +55,9 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Share
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -57,7 +71,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -65,6 +78,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -72,6 +86,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,7 +97,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -93,7 +111,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vyxorix.vynx.core.ui.VynxCard
 import com.vyxorix.vynx.core.ui.VynxConfirmationDialog
 import com.vyxorix.vynx.core.ui.VynxLoadingState
 import com.vyxorix.vynx.core.ui.VynxMarkdownPreview
@@ -102,6 +119,7 @@ import com.vyxorix.vynx.feature.clipboard.CreateCollectionDialog
 import com.vyxorix.vynx.platform.clipboard.AndroidClipboardHelper
 import com.vyxorix.vynx.platform.files.SafUriReader
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -126,6 +144,35 @@ fun NoteEditorScreen(
     var showCreateCollectionDialog by remember { mutableStateOf(false) }
     var showCollectionPicker by remember { mutableStateOf(false) }
     var tagDraft by remember { mutableStateOf("") }
+    var zenMode by remember { mutableStateOf(false) }
+    var toolbarVisible by remember { mutableStateOf(true) }
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        DisposableEffect(zenMode) {
+            val window = view.context.findActivity()?.window
+            val controller = window?.let { WindowInsetsControllerCompat(it, view) }
+            if (window != null && controller != null) {
+                if (zenMode) {
+                    WindowCompat.setDecorFitsSystemWindows(window, false)
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(WindowInsetsCompat.Type.statusBars())
+                } else {
+                    controller.show(WindowInsetsCompat.Type.statusBars())
+                }
+            }
+            onDispose {
+                if (zenMode && controller != null) {
+                    controller.show(WindowInsetsCompat.Type.statusBars())
+                }
+            }
+        }
+    }
+
+    BackHandler(enabled = zenMode) {
+        zenMode = false
+    }
 
     val committedTags = remember(state.tagsInput) {
         state.tagsInput
@@ -210,534 +257,114 @@ fun NoteEditorScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .imePadding()
-            )
+    AnimatedContent(
+        targetState = zenMode && !state.isLoading,
+        transitionSpec = {
+            fadeIn(tween(250)) togetherWith fadeOut(tween(250))
         },
-        topBar = {
-            Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
-                val topBarTitle = if (state.itemId == null) {
-                    "New note"
-                } else {
-                    state.title.trim().take(20).ifEmpty { "New note" }
-                }
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                if (tagDraft.isNotBlank()) appendTagTokens(tagDraft)
-                                viewModel.flushAutosave()
-                                onNavigateBack()
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = "Save and go back"
-                            )
-                        }
-                    },
-                    title = {
-                        Column {
-                            Text(
-                                text = topBarTitle,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (state.content.isNotEmpty() || state.autosaveStatus.label.isNotEmpty()) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (state.content.isNotEmpty()) {
-                                        Text(
-                                            text = "${state.content.length} chars",
-                                            fontSize = 11.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    if (state.autosaveStatus.label.isNotEmpty()) {
-                                        Text(
-                                            text = state.autosaveStatus.label,
-                                            fontSize = 11.sp,
-                                            color = if (state.autosaveStatus == AutosaveStatus.ERROR) {
-                                                MaterialTheme.colorScheme.error
-                                            } else {
-                                                MaterialTheme.colorScheme.primary
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    actions = {
-                        if (state.contentFormat == NoteFormat.MARKDOWN || state.contentFormat == NoteFormat.RICH_TEXT) {
-                            IconButton(onClick = viewModel::togglePreview) {
-                                Icon(
-                                    imageVector = if (state.isPreviewMode) {
-                                        Icons.Outlined.Edit
-                                    } else {
-                                        VynxIcons.Visibility
-                                    },
-                                    contentDescription = if (state.isPreviewMode) "Edit mode" else "Preview Markdown"
-                                )
-                            }
-                        }
-                        IconButton(onClick = viewModel::togglePinned) {
-                            Icon(
-                                imageVector = VynxIcons.PushPin,
-                                contentDescription = if (state.pinned) "Unpin" else "Pin",
-                                tint = if (state.pinned) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        IconButton(onClick = viewModel::toggleFavorite) {
-                            Icon(
-                                imageVector = if (state.favorite) {
-                                    Icons.Outlined.Favorite
-                                } else {
-                                    Icons.Outlined.FavoriteBorder
-                                },
-                                contentDescription = if (state.favorite) "Unfavorite" else "Favorite",
-                                tint = if (state.favorite) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        if (state.itemId != null) {
-                            IconButton(onClick = { showDeleteDialog = true }) {
-                                Icon(
-                                    imageVector = VynxIcons.DeleteOutline,
-                                    contentDescription = "Move to Trash",
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-                    }
-                )
-                HorizontalDivider(
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                )
-            }
-        }
-    ) { innerPadding ->
-        if (state.isLoading) {
-            VynxLoadingState(
-                label = "Loading note…",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(innerPadding)
+        modifier = modifier.fillMaxSize(),
+        label = "NoteEditorZenTransition"
+    ) { isZen ->
+        if (isZen) {
+            ZenModeScreen(
+                content = state.content,
+                onContentChange = viewModel::updateContent,
+                isCodeFormat = state.contentFormat == NoteFormat.CODE,
+                codeLanguage = state.languageLabel,
+                toolbarVisible = toolbarVisible,
+                onShowToolbar = { toolbarVisible = true },
+                onHideToolbar = { toolbarVisible = false },
+                onExitZen = { zenMode = false }
             )
         } else {
-            val fieldColors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                unfocusedIndicatorColor = Color.Transparent,
-                focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                cursorColor = MaterialTheme.colorScheme.primary,
-                focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            val fieldShape = RoundedCornerShape(12.dp)
-
-            Column(
+            Scaffold(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(top = innerPadding.calculateTopPadding())
-            ) {
-                // ContentTypeSelector (fixed height, scrollable row)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    NoteFormat.entries.forEach { format ->
-                        NoteSelectorChip(
-                            label = format.label,
-                            selected = state.contentFormat == format,
-                            onClick = { viewModel.selectFormat(format) }
-                        )
-                    }
-                }
-
-                // Language selector for Code Snippets
-                if (state.contentFormat == NoteFormat.CODE) {
-                    Row(
+                    .background(MaterialTheme.colorScheme.background),
+                containerColor = MaterialTheme.colorScheme.background,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                snackbarHost = {
+                    SnackbarHost(
+                        hostState = snackbarHostState,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SUPPORTED_CODE_LANGUAGES.forEach { lang ->
-                            NoteSelectorChip(
-                                label = lang,
-                                selected = state.languageLabel == lang,
-                                onClick = { viewModel.updateLanguage(lang) }
-                            )
-                        }
-                    }
-                }
-
-                // TitleTextField (fixed height, single line)
-                TextField(
-                    value = state.title,
-                    onValueChange = viewModel::updateTitle,
-                    placeholder = {
-                        Text(
-                            text = "Title",
-                            style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                        )
-                    },
-                    textStyle = TextStyle(
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    singleLine = true,
-                    shape = fieldShape,
-                    colors = fieldColors,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // NoteBodyTextField (weight = 1f) expands to fill all remaining vertical space
-                if (state.isPreviewMode) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .padding(horizontal = 16.dp)
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        VynxCard(modifier = Modifier.fillMaxWidth()) {
-                            VynxMarkdownPreview(
-                                markdown = state.content,
-                                modifier = Modifier.padding(16.dp)
-                            )
-                        }
-                    }
-                } else {
-                    TextField(
-                        value = state.content,
-                        onValueChange = viewModel::updateContent,
-                        placeholder = {
-                            Text(
-                                text = if (state.contentFormat == NoteFormat.CODE) {
-                                    "Code (${state.languageLabel})"
-                                } else {
-                                    "Write your note…"
-                                },
-                                style = TextStyle(fontSize = 15.sp, lineHeight = 24.sp)
-                            )
-                        },
-                        textStyle = TextStyle(
-                            fontSize = 15.sp,
-                            lineHeight = 24.sp,
-                            fontFamily = if (state.contentFormat == NoteFormat.CODE) {
-                                FontFamily.Monospace
-                            } else {
-                                FontFamily.Default
-                            },
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        minLines = 10,
-                        maxLines = Int.MAX_VALUE,
-                        shape = fieldShape,
-                        colors = fieldColors,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .padding(horizontal = 16.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // BottomMetadataBar (tags, collection, attachments, copy/share)
-                val selectedCollectionName = remember(state.collectionId, state.collections) {
-                    state.collections.firstOrNull { it.id == state.collectionId }?.name ?: "Unassigned"
-                }
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 3.dp
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
                             .navigationBarsPadding()
                             .imePadding()
-                    ) {
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            // Tag chip input row
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                            ) {
-                                FlowRow(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(max = 84.dp)
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    committedTags.forEach { tag ->
-                                        InputChip(
-                                            selected = true,
-                                            onClick = {
-                                                val updated = committedTags.filterNot { it == tag }
-                                                viewModel.updateTagsInput(updated.joinToString(", "))
-                                            },
-                                            modifier = Modifier.height(28.dp),
-                                            label = {
-                                                Text(
-                                                    text = tag,
-                                                    fontSize = 12.sp,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            },
-                                            trailingIcon = {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Close,
-                                                    contentDescription = "Remove tag $tag",
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                            },
-                                            colors = InputChipDefaults.inputChipColors(
-                                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                                labelColor = MaterialTheme.colorScheme.primary,
-                                                selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                                trailingIconColor = MaterialTheme.colorScheme.primary,
-                                                selectedTrailingIconColor = MaterialTheme.colorScheme.primary
-                                            ),
-                                            border = InputChipDefaults.inputChipBorder(
-                                                enabled = true,
-                                                selected = true,
-                                                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                                            )
-                                        )
+                    )
+                },
+                topBar = {
+                    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+                        val topBarTitle = if (state.itemId == null) {
+                            "New note"
+                        } else {
+                            state.title.trim().take(20).ifEmpty { "New note" }
+                        }
+                        TopAppBar(
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            navigationIcon = {
+                                IconButton(
+                                    onClick = {
+                                        if (tagDraft.isNotBlank()) appendTagTokens(tagDraft)
+                                        viewModel.flushAutosave()
+                                        onNavigateBack()
                                     }
-
-                                    Box(
-                                        modifier = Modifier
-                                            .heightIn(min = 28.dp)
-                                            .widthIn(min = 96.dp),
-                                        contentAlignment = Alignment.CenterStart
-                                    ) {
-                                        if (tagDraft.isEmpty()) {
-                                            Text(
-                                                text = if (committedTags.isEmpty()) "Add tags…" else "Add tag…",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                                            )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                        contentDescription = "Save and go back"
+                                    )
+                                }
+                            },
+                            title = {
+                                Column {
+                                    Text(
+                                        text = topBarTitle,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (state.content.isNotEmpty() || state.autosaveStatus.label.isNotEmpty()) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            if (state.content.isNotEmpty()) {
+                                                Text(
+                                                    text = "${state.content.length} chars",
+                                                    fontSize = 11.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            if (state.autosaveStatus.label.isNotEmpty()) {
+                                                Text(
+                                                    text = state.autosaveStatus.label,
+                                                    fontSize = 11.sp,
+                                                    color = if (state.autosaveStatus == AutosaveStatus.ERROR) {
+                                                        MaterialTheme.colorScheme.error
+                                                    } else {
+                                                        MaterialTheme.colorScheme.primary
+                                                    }
+                                                )
+                                            }
                                         }
-                                        BasicTextField(
-                                            value = tagDraft,
-                                            onValueChange = { next ->
-                                                if (next.contains(',') || next.contains(' ') || next.contains('\n')) {
-                                                    appendTagTokens(next)
-                                                } else {
-                                                    tagDraft = next
-                                                }
-                                            },
-                                            singleLine = true,
-                                            textStyle = MaterialTheme.typography.bodySmall.copy(
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            ),
-                                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                            keyboardActions = KeyboardActions(
-                                                onDone = { appendTagTokens(tagDraft) }
-                                            ),
-                                            modifier = Modifier
-                                                .width(IntrinsicSize.Min)
-                                                .widthIn(min = 84.dp)
-                                                .onFocusChanged { focusState ->
-                                                    if (!focusState.isFocused && tagDraft.isNotBlank()) {
-                                                        appendTagTokens(tagDraft)
-                                                    }
-                                                }
-                                        )
                                     }
                                 }
-                            }
-
-                            // Collection row
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AssistChip(
-                                    onClick = { showCollectionPicker = true },
-                                    modifier = Modifier.weight(1f, fill = false),
-                                    leadingIcon = {
+                            },
+                            actions = {
+                                if (state.contentFormat == NoteFormat.MARKDOWN || state.contentFormat == NoteFormat.RICH_TEXT) {
+                                    IconButton(onClick = viewModel::togglePreview) {
                                         Icon(
-                                            imageVector = VynxIcons.Folder,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(AssistChipDefaults.IconSize)
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = selectedCollectionName,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                )
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(
-                                        onClick = launchAttachmentPicker,
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = VynxIcons.AttachFile,
-                                            contentDescription = "Attach file",
-                                            tint = if (state.attachments.isNotEmpty()) {
-                                                MaterialTheme.colorScheme.primary
+                                            imageVector = if (state.isPreviewMode) {
+                                                Icons.Outlined.Edit
                                             } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                                VynxIcons.Visibility
                                             },
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    TextButton(
-                                        onClick = { showCreateCollectionDialog = true },
-                                        colors = ButtonDefaults.textButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.primary
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Add,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("New collection")
-                                    }
-                                }
-                            }
-
-                            // Compact attachments strip (visible only when files are attached)
-                            if (state.attachments.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    state.attachments.forEach { attachment ->
-                                        InputChip(
-                                            selected = false,
-                                            onClick = {
-                                                val file = viewModel.resolveAttachmentFile(attachment)
-                                                if (file != null && file.exists()) {
-                                                    runCatching {
-                                                        val uri = FileProvider.getUriForFile(
-                                                            context,
-                                                            "${context.packageName}.fileprovider",
-                                                            file
-                                                        )
-                                                        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                                                            setDataAndType(uri, attachment.mimeType)
-                                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                        }
-                                                        context.startActivity(
-                                                            Intent.createChooser(viewIntent, attachment.originalFileName)
-                                                        )
-                                                    }.onFailure {
-                                                        scope.launch {
-                                                            snackbarHostState.showSnackbar("No installed app can open ${attachment.mimeType}.")
-                                                        }
-                                                    }
-                                                }
-                                            },
-                                            leadingIcon = {
-                                                Icon(
-                                                    imageVector = VynxIcons.OpenInNew,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                            },
-                                            label = {
-                                                Text(
-                                                    text = attachment.originalFileName,
-                                                    fontSize = 12.sp,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            },
-                                            trailingIcon = {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Close,
-                                                    contentDescription = "Remove ${attachment.originalFileName}",
-                                                    modifier = Modifier
-                                                        .size(16.dp)
-                                                        .clickable { viewModel.removeAttachment(attachment.id) }
-                                                )
-                                            },
-                                            modifier = Modifier.height(30.dp)
+                                            contentDescription = if (state.isPreviewMode) "Edit mode" else "Preview Markdown"
                                         )
                                     }
                                 }
-                            }
-
-                            // Action row: Copy & Share
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                val buttonShape = RoundedCornerShape(10.dp)
-                                val buttonBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                OutlinedButton(
+                                IconButton(
                                     onClick = {
                                         if (state.content.isNotBlank() &&
                                             AndroidClipboardHelper.copyText(context, state.title, state.content)
@@ -745,43 +372,394 @@ fun NoteEditorScreen(
                                             scope.launch { snackbarHostState.showSnackbar("Copied to clipboard") }
                                         }
                                     },
-                                    enabled = state.content.isNotBlank(),
-                                    shape = buttonShape,
-                                    border = buttonBorder,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(40.dp)
+                                    enabled = state.content.isNotBlank()
                                 ) {
                                     Icon(
                                         imageVector = VynxIcons.ContentCopy,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
+                                        contentDescription = "Copy note",
+                                        tint = if (state.content.isNotBlank()) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                                        },
+                                        modifier = Modifier.size(22.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Copy")
                                 }
-                                OutlinedButton(
+                                IconButton(
                                     onClick = {
                                         if (state.content.isNotBlank()) {
                                             AndroidClipboardHelper.shareText(context, state.title, state.content)
                                         }
                                     },
-                                    enabled = state.content.isNotBlank(),
-                                    shape = buttonShape,
-                                    border = buttonBorder,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(40.dp)
+                                    enabled = state.content.isNotBlank()
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Share,
-                                        contentDescription = null,
+                                        contentDescription = "Share note",
+                                        tint = if (state.content.isNotBlank()) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                                        },
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                IconButton(onClick = viewModel::togglePinned) {
+                                    Icon(
+                                        imageVector = VynxIcons.PushPin,
+                                        contentDescription = if (state.pinned) "Unpin" else "Pin",
+                                        tint = if (state.pinned) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                                IconButton(onClick = viewModel::toggleFavorite) {
+                                    Icon(
+                                        imageVector = if (state.favorite) {
+                                            Icons.Outlined.Favorite
+                                        } else {
+                                            Icons.Outlined.FavoriteBorder
+                                        },
+                                        contentDescription = if (state.favorite) "Unfavorite" else "Favorite",
+                                        tint = if (state.favorite) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                                if (state.itemId != null) {
+                                    IconButton(onClick = { showDeleteDialog = true }) {
+                                        Icon(
+                                            imageVector = VynxIcons.DeleteOutline,
+                                            contentDescription = "Move to Trash",
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+                    }
+                }
+            ) { innerPadding ->
+                if (state.isLoading) {
+                    VynxLoadingState(
+                        label = "Loading note…",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                            .padding(innerPadding)
+                    )
+                } else {
+                    val immersiveFieldColors = immersiveNoteFieldColors()
+                    val isCodeFormat = state.contentFormat == NoteFormat.CODE
+                    val bodyTextStyle = noteBodyTextStyle(isCodeFormat)
+                    val bodyPlaceholder = noteBodyPlaceholder(isCodeFormat, state.languageLabel)
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                            .padding(top = innerPadding.calculateTopPadding())
+                    ) {
+                        // ContentTypeSelector (fixed height, scrollable row)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            NoteFormat.entries.forEach { format ->
+                                NoteSelectorChip(
+                                    label = format.label,
+                                    selected = state.contentFormat == format,
+                                    onClick = { viewModel.selectFormat(format) }
+                                )
+                            }
+                        }
+
+                        // Language selector for Code Snippets
+                        if (state.contentFormat == NoteFormat.CODE) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                SUPPORTED_CODE_LANGUAGES.forEach { lang ->
+                                    NoteSelectorChip(
+                                        label = lang,
+                                        selected = state.languageLabel == lang,
+                                        onClick = { viewModel.updateLanguage(lang) }
+                                    )
+                                }
+                            }
+                        }
+
+                        // TitleTextField (transparent, immersive, single line)
+                        TextField(
+                            value = state.title,
+                            onValueChange = viewModel::updateTitle,
+                            placeholder = {
+                                Text(
+                                    text = "Title",
+                                    style = TextStyle(
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        letterSpacing = 0.1.sp
+                                    )
+                                )
+                            },
+                            textStyle = TextStyle(
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 0.1.sp,
+                                color = MaterialTheme.colorScheme.onBackground
+                            ),
+                            singleLine = true,
+                            colors = immersiveFieldColors,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                        )
+
+                        // NoteBody area + Zen Mode trigger button
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        ) {
+                            if (state.isPreviewMode) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                                        .verticalScroll(rememberScrollState())
+                                ) {
+                                    VynxMarkdownPreview(
+                                        markdown = state.content,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            } else {
+                                TextField(
+                                    value = state.content,
+                                    onValueChange = viewModel::updateContent,
+                                    placeholder = {
+                                        Text(
+                                            text = bodyPlaceholder,
+                                            style = TextStyle(
+                                                fontSize = 16.sp,
+                                                lineHeight = 28.sp,
+                                                letterSpacing = 0.2.sp
+                                            )
+                                        )
+                                    },
+                                    textStyle = bodyTextStyle,
+                                    minLines = 10,
+                                    maxLines = Int.MAX_VALUE,
+                                    colors = immersiveFieldColors,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                                )
+
+                                IconButton(
+                                    onClick = {
+                                        toolbarVisible = true
+                                        zenMode = true
+                                    },
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(12.dp)
+                                        .size(32.dp)
+                                        .background(
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                            shape = RoundedCornerShape(8.dp)
+                                        )
+                                ) {
+                                    Icon(
+                                        imageVector = VynxIcons.Fullscreen,
+                                        contentDescription = "Zen mode",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                         modifier = Modifier.size(18.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Share")
+                                }
+                            }
+                        }
+
+                        // Compact BottomBar (tags chip input + collection row + optional attachments strip)
+                        val selectedCollectionName = remember(state.collectionId, state.collections) {
+                            state.collections.firstOrNull { it.id == state.collectionId }?.name ?: "Unassigned"
+                        }
+
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 3.dp
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .imePadding()
+                            ) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                )
+                                TagChipInput(
+                                    tags = committedTags,
+                                    draft = tagDraft,
+                                    onDraftChange = { next ->
+                                        if (next.contains(',') || next.contains(' ') || next.contains('\n')) {
+                                            appendTagTokens(next)
+                                        } else {
+                                            tagDraft = next
+                                        }
+                                    },
+                                    onCommitDraft = { appendTagTokens(tagDraft) },
+                                    onRemoveTag = { tag ->
+                                        val updated = committedTags.filterNot { it == tag }
+                                        viewModel.updateTagsInput(updated.joinToString(", "))
+                                    }
+                                )
+
+                                // Collection row
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AssistChip(
+                                        onClick = { showCollectionPicker = true },
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = VynxIcons.Folder,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(AssistChipDefaults.IconSize)
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = selectedCollectionName,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = launchAttachmentPicker,
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = VynxIcons.AttachFile,
+                                                contentDescription = "Attach file",
+                                                tint = if (state.attachments.isNotEmpty()) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        TextButton(
+                                            onClick = { showCreateCollectionDialog = true },
+                                            colors = ButtonDefaults.textButtonColors(
+                                                contentColor = MaterialTheme.colorScheme.primary
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Add,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("New collection")
+                                        }
+                                    }
+                                }
+
+                                // Compact attachments strip (visible only when files are attached)
+                                if (state.attachments.isNotEmpty()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        state.attachments.forEach { attachment ->
+                                            InputChip(
+                                                selected = false,
+                                                onClick = {
+                                                    val file = viewModel.resolveAttachmentFile(attachment)
+                                                    if (file != null && file.exists()) {
+                                                        runCatching {
+                                                            val uri = FileProvider.getUriForFile(
+                                                                context,
+                                                                "${context.packageName}.fileprovider",
+                                                                file
+                                                            )
+                                                            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                                                                setDataAndType(uri, attachment.mimeType)
+                                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                            }
+                                                            context.startActivity(
+                                                                Intent.createChooser(viewIntent, attachment.originalFileName)
+                                                            )
+                                                        }.onFailure {
+                                                            scope.launch {
+                                                                snackbarHostState.showSnackbar("No installed app can open ${attachment.mimeType}.")
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = VynxIcons.OpenInNew,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(14.dp)
+                                                    )
+                                                },
+                                                label = {
+                                                    Text(
+                                                        text = attachment.originalFileName,
+                                                        fontSize = 12.sp,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                },
+                                                trailingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.Close,
+                                                        contentDescription = "Remove ${attachment.originalFileName}",
+                                                        modifier = Modifier
+                                                            .size(16.dp)
+                                                            .clickable { viewModel.removeAttachment(attachment.id) }
+                                                    )
+                                                },
+                                                modifier = Modifier.height(30.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -863,6 +841,231 @@ fun NoteEditorScreen(
             onDismiss = { showCreateCollectionDialog = false }
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ZenModeScreen(
+    content: String,
+    onContentChange: (String) -> Unit,
+    isCodeFormat: Boolean,
+    codeLanguage: String,
+    toolbarVisible: Boolean,
+    onShowToolbar: () -> Unit,
+    onHideToolbar: () -> Unit,
+    onExitZen: () -> Unit
+) {
+    var interactionNonce by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(content, toolbarVisible, interactionNonce) {
+        if (toolbarVisible) {
+            delay(3_000L)
+            onHideToolbar()
+        }
+    }
+
+    val zenFieldColors = immersiveNoteFieldColors()
+    val bodyTextStyle = noteBodyTextStyle(isCodeFormat)
+    val bodyPlaceholder = noteBodyPlaceholder(isCodeFormat, codeLanguage)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    interactionNonce++
+                    onShowToolbar()
+                }
+            }
+    ) {
+        TextField(
+            value = content,
+            onValueChange = onContentChange,
+            placeholder = {
+                Text(
+                    text = bodyPlaceholder,
+                    style = TextStyle(
+                        fontSize = 16.sp,
+                        lineHeight = 28.sp,
+                        letterSpacing = 0.2.sp
+                    )
+                )
+            },
+            textStyle = bodyTextStyle,
+            maxLines = Int.MAX_VALUE,
+            colors = zenFieldColors,
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(start = 24.dp, end = 24.dp, top = 56.dp, bottom = 16.dp)
+        )
+
+        AnimatedVisibility(
+            visible = toolbarVisible,
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(300)),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent
+                ),
+                navigationIcon = {
+                    IconButton(onClick = onExitZen) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = "Exit Zen mode",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                },
+                title = {},
+                actions = {
+                    if (content.isNotEmpty()) {
+                        Text(
+                            text = "${content.length} chars",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(end = 16.dp)
+                        )
+                    }
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TagChipInput(
+    tags: List<String>,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    onCommitDraft: () -> Unit,
+    onRemoveTag: (String) -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 84.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            tags.forEach { tag ->
+                InputChip(
+                    selected = false,
+                    onClick = { onRemoveTag(tag) },
+                    modifier = Modifier.height(28.dp),
+                    label = {
+                        Text(
+                            text = tag,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = "Remove tag",
+                            modifier = Modifier.size(14.dp)
+                        )
+                    },
+                    colors = InputChipDefaults.inputChipColors(
+                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        labelColor = MaterialTheme.colorScheme.primary,
+                        trailingIconColor = MaterialTheme.colorScheme.primary
+                    ),
+                    border = InputChipDefaults.inputChipBorder(
+                        enabled = true,
+                        selected = false,
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                    )
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 28.dp)
+                    .widthIn(min = 80.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (draft.isEmpty()) {
+                    Text(
+                        text = "Add tag…",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    )
+                }
+                BasicTextField(
+                    value = draft,
+                    onValueChange = onDraftChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onCommitDraft() }),
+                    modifier = Modifier
+                        .width(IntrinsicSize.Min)
+                        .widthIn(min = 80.dp)
+                        .onFocusChanged { focusState ->
+                            if (!focusState.isFocused && draft.isNotBlank()) {
+                                onCommitDraft()
+                            }
+                        }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun immersiveNoteFieldColors(): TextFieldColors = TextFieldDefaults.colors(
+    focusedContainerColor = Color.Transparent,
+    unfocusedContainerColor = Color.Transparent,
+    disabledContainerColor = Color.Transparent,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent,
+    cursorColor = MaterialTheme.colorScheme.primary,
+    focusedTextColor = MaterialTheme.colorScheme.onBackground,
+    unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
+    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+)
+
+@Composable
+private fun noteBodyTextStyle(isCodeFormat: Boolean): TextStyle = TextStyle(
+    fontSize = 16.sp,
+    lineHeight = 28.sp,
+    letterSpacing = 0.2.sp,
+    color = MaterialTheme.colorScheme.onBackground,
+    fontWeight = FontWeight.Normal,
+    fontFamily = if (isCodeFormat) FontFamily.Monospace else FontFamily.Default
+)
+
+private fun noteBodyPlaceholder(isCodeFormat: Boolean, codeLanguage: String): String =
+    if (isCodeFormat) "Code ($codeLanguage)" else "Write your note…"
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
