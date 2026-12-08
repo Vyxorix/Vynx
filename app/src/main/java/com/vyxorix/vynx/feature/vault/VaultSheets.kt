@@ -13,10 +13,7 @@
 
 package com.vyxorix.vynx.feature.vault
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,29 +34,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.vyxorix.vynx.core.ui.VynxAttachmentSource
+import com.vyxorix.vynx.core.ui.VynxAttachmentViewerDialog
 import com.vyxorix.vynx.core.ui.VynxCard
-import com.vyxorix.vynx.core.ui.VynxTagChip
 import com.vyxorix.vynx.core.ui.formatRelativeTimestamp
 import com.vyxorix.vynx.domain.model.ContentType
 import com.vyxorix.vynx.domain.model.NoteFormat
@@ -442,110 +433,26 @@ fun VaultBackupPreviewImportSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VaultAttachmentViewerSheet(
     item: VaultItem,
     decryptedBytes: ByteArray,
     onClose: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val attachment = item.attachment
-    val isImage = attachment?.mimeType?.lowercase()?.startsWith("image/") == true
-    val isText = !isImage && attachment?.mimeType?.lowercase()?.startsWith("text/") == true
-    val bitmap by produceState<Bitmap?>(initialValue = null, item.id, decryptedBytes.size) {
-        value = if (isImage) {
-            withContext(Dispatchers.Default) {
-                decodeDownsampledBitmap(decryptedBytes, maxDimensionPx = 1440)
-            }
-        } else {
-            null
-        }
+    val attachment = item.attachment ?: run {
+        onClose()
+        return
     }
-    val textPreview by produceState<String?>(initialValue = null, item.id, decryptedBytes.size) {
-        value = if (isText) {
-            withContext(Dispatchers.Default) {
-                val decoded = decryptedBytes.toString(Charsets.UTF_8)
-                if (decoded.length > 32_000) decoded.take(32_000) + "\n… (truncated for preview)" else decoded
-            }
-        } else {
-            null
-        }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = sheetState,
-        sheetGesturesEnabled = false,
-        dragHandle = null
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(text = item.title, style = MaterialTheme.typography.titleLarge)
-            if (attachment != null) {
-                VynxTagChip(label = "${attachment.mimeType} · ${attachment.sizeBytes} bytes")
-            }
-            val currentBitmap = bitmap
-            val currentTextPreview = textPreview
-            if (currentBitmap != null) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Image(
-                        bitmap = currentBitmap.asImageBitmap(),
-                        contentDescription = item.title,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp)
-                    )
-                }
-            } else if (currentTextPreview != null) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = currentTextPreview,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                        modifier = Modifier
-                            .verticalScroll(rememberScrollState())
-                            .padding(12.dp)
-                    )
-                }
-            } else if (attachment != null) {
-                Text(
-                    text = "Decrypted in memory (${attachment.sizeBytes} bytes).\nSHA-256 verified: ${attachment.checksumSha256.take(16)}…",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
-                Text("Close")
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-        }
-    }
-}
-
-private fun decodeDownsampledBitmap(bytes: ByteArray, maxDimensionPx: Int): Bitmap? {
-    val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, boundsOpts)
-    var sampleSize = 1
-    var width = boundsOpts.outWidth
-    var height = boundsOpts.outHeight
-    while (width > maxDimensionPx || height > maxDimensionPx) {
-        sampleSize *= 2
-        width /= 2
-        height /= 2
-    }
-    val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
+    VynxAttachmentViewerDialog(
+        source = VynxAttachmentSource.InMemoryBytes(
+            bytes = decryptedBytes,
+            fileName = item.title.ifBlank { "attachment" },
+            mimeType = attachment.mimeType,
+            sizeBytes = attachment.sizeBytes
+        ),
+        onClose = onClose,
+        onOpenExternally = null
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
