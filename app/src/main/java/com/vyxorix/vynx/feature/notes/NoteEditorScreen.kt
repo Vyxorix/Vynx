@@ -117,13 +117,16 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -323,11 +326,7 @@ fun NoteEditorScreen(
                 },
                 topBar = {
                     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
-                        val topBarTitle = if (state.itemId == null) {
-                            "New note"
-                        } else {
-                            state.title.trim().take(20).ifEmpty { "New note" }
-                        }
+                        val topBarTitle = state.title.trim().ifEmpty { "New note" }
                         TopAppBar(
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.surface
@@ -347,43 +346,55 @@ fun NoteEditorScreen(
                                 }
                             },
                             title = {
-                                Column {
+                                Column(modifier = Modifier.fillMaxWidth()) {
                                     Text(
                                         text = topBarTitle,
                                         style = MaterialTheme.typography.titleMedium,
                                         maxLines = 1,
+                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     if (state.content.isNotEmpty() || state.autosaveStatus.label.isNotEmpty()) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
+                                        val statusTextColor = if (state.autosaveStatus == AutosaveStatus.ERROR) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        }
+                                        val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                        val subtitle = buildAnnotatedString {
                                             if (state.content.isNotEmpty()) {
-                                                Text(
-                                                    text = "${state.content.length} chars",
-                                                    fontSize = 11.sp,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
+                                                withStyle(SpanStyle(color = mutedColor)) {
+                                                    append("${state.content.length} chars")
+                                                }
                                             }
                                             if (state.autosaveStatus.label.isNotEmpty()) {
-                                                Text(
-                                                    text = state.autosaveStatus.label,
-                                                    fontSize = 11.sp,
-                                                    color = if (state.autosaveStatus == AutosaveStatus.ERROR) {
-                                                        MaterialTheme.colorScheme.error
-                                                    } else {
-                                                        MaterialTheme.colorScheme.primary
+                                                if (state.content.isNotEmpty()) {
+                                                    withStyle(SpanStyle(color = mutedColor)) {
+                                                        append(" · ")
                                                     }
-                                                )
+                                                }
+                                                withStyle(SpanStyle(color = statusTextColor)) {
+                                                    append(state.autosaveStatus.label)
+                                                }
                                             }
                                         }
+                                        Text(
+                                            text = subtitle,
+                                            fontSize = 11.sp,
+                                            lineHeight = 14.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             },
                             actions = {
                                 if (state.contentFormat != NoteFormat.CODE) {
-                                    IconButton(onClick = viewModel::togglePreview) {
+                                    IconButton(
+                                        onClick = viewModel::togglePreview,
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
                                         Icon(
                                             imageVector = if (state.isPreviewMode) {
                                                 Icons.Outlined.Edit
@@ -400,7 +411,10 @@ fun NoteEditorScreen(
                                         )
                                     }
                                 }
-                                IconButton(onClick = viewModel::togglePinned) {
+                                IconButton(
+                                    onClick = viewModel::togglePinned,
+                                    modifier = Modifier.size(40.dp)
+                                ) {
                                     Icon(
                                         imageVector = VynxIcons.PushPin,
                                         contentDescription = if (state.pinned) "Unpin" else "Pin",
@@ -411,7 +425,10 @@ fun NoteEditorScreen(
                                         }
                                     )
                                 }
-                                IconButton(onClick = viewModel::toggleFavorite) {
+                                IconButton(
+                                    onClick = viewModel::toggleFavorite,
+                                    modifier = Modifier.size(40.dp)
+                                ) {
                                     Icon(
                                         imageVector = if (state.favorite) {
                                             Icons.Outlined.Favorite
@@ -426,17 +443,11 @@ fun NoteEditorScreen(
                                         }
                                     )
                                 }
-                                if (state.itemId != null) {
-                                    IconButton(onClick = { showDeleteDialog = true }) {
-                                        Icon(
-                                            imageVector = VynxIcons.DeleteOutline,
-                                            contentDescription = "Move to Trash",
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                    }
-                                }
                                 Box {
-                                    IconButton(onClick = { showOverflowMenu = true }) {
+                                    IconButton(
+                                        onClick = { showOverflowMenu = true },
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Default.MoreVert,
                                             contentDescription = "More options",
@@ -483,6 +494,29 @@ fun NoteEditorScreen(
                                                 }
                                             }
                                         )
+                                        if (state.itemId != null) {
+                                            HorizontalDivider()
+                                            DropdownMenuItem(
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = VynxIcons.DeleteOutline,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                },
+                                                text = {
+                                                    Text(
+                                                        text = "Move to Trash",
+                                                        color = MaterialTheme.colorScheme.error
+                                                    )
+                                                },
+                                                onClick = {
+                                                    showOverflowMenu = false
+                                                    showDeleteDialog = true
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }

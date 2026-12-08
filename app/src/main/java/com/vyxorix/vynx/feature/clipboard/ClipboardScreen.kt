@@ -541,12 +541,16 @@ private fun ClipboardEntryCard(
                         text = item.title.ifBlank { "Clipboard entry" },
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = formatRelativeTimestamp(item.updatedAt),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (!isInTrash) {

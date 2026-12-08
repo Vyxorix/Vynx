@@ -488,15 +488,22 @@ private fun VaultItemCard(
                         text = item.title,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = formatRelativeTimestamp(item.updatedAt),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(onClick = onTogglePin) {
+                IconButton(
+                    onClick = onTogglePin,
+                    modifier = Modifier.size(36.dp)
+                ) {
                     Icon(
                         imageVector = VynxIcons.PushPin,
                         contentDescription = if (item.pinned) "Unpin" else "Pin",
@@ -509,7 +516,10 @@ private fun VaultItemCard(
                     )
                 }
                 if (item.attachment == null) {
-                    IconButton(onClick = onCopy) {
+                    IconButton(
+                        onClick = onCopy,
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(
                             imageVector = VynxIcons.ContentCopy,
                             contentDescription = "Copy text",
@@ -517,7 +527,10 @@ private fun VaultItemCard(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    IconButton(onClick = onMoveOut) {
+                    IconButton(
+                        onClick = onMoveOut,
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(
                             imageVector = VynxIcons.DriveFileMove,
                             contentDescription = "Move to ordinary workspace",
@@ -525,7 +538,10 @@ private fun VaultItemCard(
                         )
                     }
                 }
-                IconButton(onClick = onDelete) {
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(36.dp)
+                ) {
                     Icon(
                         imageVector = VynxIcons.DeleteOutline,
                         contentDescription = "Delete permanently",

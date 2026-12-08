@@ -599,6 +599,9 @@ private fun VynxAppContent(
                             }
                             Text(
                                 text = titleText,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 modifier = gestureModifier
                             )
                         },

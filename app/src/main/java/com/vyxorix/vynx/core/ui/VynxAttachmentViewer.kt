@@ -757,11 +757,12 @@ private fun DocumentTopBar(
                 }
             },
             title = {
-                Column {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -769,6 +770,7 @@ private fun DocumentTopBar(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

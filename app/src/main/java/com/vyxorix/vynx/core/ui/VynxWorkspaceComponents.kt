@@ -199,6 +199,7 @@ fun VynxContentCard(
                         text = item.title.ifBlank { "Untitled" },
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                     val formattedDate = remember(item.updatedAt) {
@@ -207,7 +208,10 @@ fun VynxContentCard(
                     Text(
                         text = formattedDate,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (item.pinned) {
