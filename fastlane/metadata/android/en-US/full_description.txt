@@ -1,0 +1,37 @@
+Vynx is a free, open-source, privacy-first productivity workspace for Android.
+
+Everything stays on your device. No accounts. No internet. No ads. No tracking.
+
+FEATURES
+
+Clipboard Manager
+Save, organize and search your clipboard history. Pin important entries, mark favorites, add tags and collections. Protected entries require biometric authentication to view.
+
+Notes and Snippets
+Write plain text notes, Markdown documents, rich text and code snippets. Zen mode gives you a fullscreen distraction-free writing surface. Notes autosave automatically.
+
+Collections and Tags
+Organize everything into collections with tags. Move items between collections. Filter and sort by any combination of type, tag, collection and date.
+
+Universal Search
+Search across clipboard entries, notes, snippets, collections and tags instantly. Full-text search with filters for content type and collection.
+
+Text Toolkit
+11 offline text tools: JSON formatter and validator, case converter, whitespace cleanup, word and character counter, URL encoder and decoder, Base64 encoder and decoder, SHA-256 hasher, regex tester and Markdown previewer.
+
+Templates and Workflows
+Create reusable text templates with variables. Build automated text transformation workflows with configurable steps.
+
+Private Vault
+Encrypted local storage for sensitive content. Backed by Android Keystore. Biometric or PIN authentication required to access.
+
+Backup and Restore
+Export encrypted backups to any location you choose. Restore from backup with conflict resolution. Your data, your control.
+
+PRIVACY
+
+Vynx requests no internet permission. It cannot phone home. Source code is fully auditable on GitHub.
+
+LICENSE
+
+GNU General Public License v3.0

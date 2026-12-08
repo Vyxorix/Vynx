@@ -1,0 +1,1 @@
+Private, offline clipboard manager, notes, tools and encrypted vault.

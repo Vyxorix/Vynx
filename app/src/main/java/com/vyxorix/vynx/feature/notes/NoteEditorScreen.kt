@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +50,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
@@ -58,10 +61,11 @@ import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -93,7 +97,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -115,6 +118,7 @@ import com.vyxorix.vynx.core.ui.VynxConfirmationDialog
 import com.vyxorix.vynx.core.ui.VynxLoadingState
 import com.vyxorix.vynx.core.ui.VynxMarkdownPreview
 import com.vyxorix.vynx.domain.model.NoteFormat
+import com.vyxorix.vynx.feature.clipboard.CollectionPickerDialog
 import com.vyxorix.vynx.feature.clipboard.CreateCollectionDialog
 import com.vyxorix.vynx.platform.clipboard.AndroidClipboardHelper
 import com.vyxorix.vynx.platform.files.SafUriReader
@@ -143,6 +147,7 @@ fun NoteEditorScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCreateCollectionDialog by remember { mutableStateOf(false) }
     var showCollectionPicker by remember { mutableStateOf(false) }
+    var showOverflowMenu by remember { mutableStateOf(false) }
     var tagDraft by remember { mutableStateOf("") }
     var zenMode by remember { mutableStateOf(false) }
     var toolbarVisible by remember { mutableStateOf(true) }
@@ -215,24 +220,14 @@ fun NoteEditorScreen(
         onResult = handlePickedUri
     )
 
-    val fallbackGetContentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent(),
-        onResult = handlePickedUri
-    )
-
     val launchAttachmentPicker: () -> Unit = {
         onBeforeExternalPicker()
         val launchedOpenDoc = runCatching {
-            openDocumentLauncher.launch(arrayOf("image/*", "application/*", "text/*"))
+            openDocumentLauncher.launch(arrayOf("*/*"))
         }.isSuccess
         if (!launchedOpenDoc) {
-            val launchedFallback = runCatching {
-                fallbackGetContentLauncher.launch("*/*")
-            }.isSuccess
-            if (!launchedFallback) {
-                scope.launch {
-                    snackbarHostState.showSnackbar("No compatible file picker app is available on this device.")
-                }
+            scope.launch {
+                snackbarHostState.showSnackbar("No compatible file picker app is available on this device.")
             }
         }
     }
@@ -364,46 +359,6 @@ fun NoteEditorScreen(
                                         )
                                     }
                                 }
-                                IconButton(
-                                    onClick = {
-                                        if (state.content.isNotBlank() &&
-                                            AndroidClipboardHelper.copyText(context, state.title, state.content)
-                                        ) {
-                                            scope.launch { snackbarHostState.showSnackbar("Copied to clipboard") }
-                                        }
-                                    },
-                                    enabled = state.content.isNotBlank()
-                                ) {
-                                    Icon(
-                                        imageVector = VynxIcons.ContentCopy,
-                                        contentDescription = "Copy note",
-                                        tint = if (state.content.isNotBlank()) {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                                        },
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        if (state.content.isNotBlank()) {
-                                            AndroidClipboardHelper.shareText(context, state.title, state.content)
-                                        }
-                                    },
-                                    enabled = state.content.isNotBlank()
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Share,
-                                        contentDescription = "Share note",
-                                        tint = if (state.content.isNotBlank()) {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                                        },
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
                                 IconButton(onClick = viewModel::togglePinned) {
                                     Icon(
                                         imageVector = VynxIcons.PushPin,
@@ -436,6 +391,56 @@ fun NoteEditorScreen(
                                             imageVector = VynxIcons.DeleteOutline,
                                             contentDescription = "Move to Trash",
                                             tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
+                                Box {
+                                    IconButton(onClick = { showOverflowMenu = true }) {
+                                        Icon(
+                                            imageVector = Icons.Default.MoreVert,
+                                            contentDescription = "More options",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = showOverflowMenu,
+                                        onDismissRequest = { showOverflowMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = VynxIcons.ContentCopy,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            },
+                                            text = { Text("Copy") },
+                                            enabled = state.content.isNotBlank(),
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                if (state.content.isNotBlank() &&
+                                                    AndroidClipboardHelper.copyText(context, state.title, state.content)
+                                                ) {
+                                                    scope.launch { snackbarHostState.showSnackbar("Copied to clipboard") }
+                                                }
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Share,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            },
+                                            text = { Text("Share") },
+                                            enabled = state.content.isNotBlank(),
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                if (state.content.isNotBlank()) {
+                                                    AndroidClipboardHelper.shareText(context, state.title, state.content)
+                                                }
+                                            }
                                         )
                                     }
                                 }
@@ -783,52 +788,18 @@ fun NoteEditorScreen(
     }
 
     if (showCollectionPicker) {
-        AlertDialog(
-            onDismissRequest = { showCollectionPicker = false },
-            title = { Text("Select collection") },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 320.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    CollectionPickerOption(
-                        name = "Unassigned",
-                        selected = state.collectionId == null,
-                        onClick = {
-                            viewModel.selectCollection(null)
-                            showCollectionPicker = false
-                        }
-                    )
-                    state.collections.forEach { collection ->
-                        CollectionPickerOption(
-                            name = collection.name,
-                            selected = state.collectionId == collection.id,
-                            onClick = {
-                                viewModel.selectCollection(collection.id)
-                                showCollectionPicker = false
-                            }
-                        )
-                    }
-                }
+        CollectionPickerDialog(
+            collections = state.collections,
+            selectedCollectionId = state.collectionId,
+            onSelectCollection = { collectionId ->
+                viewModel.selectCollection(collectionId)
+                showCollectionPicker = false
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showCollectionPicker = false
-                        showCreateCollectionDialog = true
-                    }
-                ) {
-                    Text("+ New collection")
-                }
+            onCreateNew = {
+                showCollectionPicker = false
+                showCreateCollectionDialog = true
             },
-            dismissButton = {
-                TextButton(onClick = { showCollectionPicker = false }) {
-                    Text("Close")
-                }
-            }
+            onDismiss = { showCollectionPicker = false }
         )
     }
 
@@ -898,9 +869,11 @@ private fun ZenModeScreen(
             colors = zenFieldColors,
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .displayCutoutPadding()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(start = 24.dp, end = 24.dp, top = 56.dp, bottom = 16.dp)
+                .padding(start = 24.dp, end = 24.dp, top = 64.dp, bottom = 16.dp)
         )
 
         AnimatedVisibility(
@@ -909,50 +882,66 @@ private fun ZenModeScreen(
             exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.TopCenter)
         ) {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onExitZen) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = "Exit Zen mode",
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.background.copy(alpha = 0.94f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .displayCutoutPadding()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onExitZen) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                contentDescription = "Exit Zen mode",
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                        if (content.isNotEmpty()) {
+                            Text(
+                                text = "${content.length} chars",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                modifier = Modifier.padding(end = 12.dp)
+                            )
+                        }
                     }
-                },
-                title = {},
-                actions = {
-                    if (content.isNotEmpty()) {
-                        Text(
-                            text = "${content.length} chars",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(end = 16.dp)
-                        )
-                    }
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                    )
                 }
-            )
+            }
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TagChipInput(
+fun TagChipInput(
     tags: List<String>,
     draft: String,
     onDraftChange: (String) -> Unit,
     onCommitDraft: () -> Unit,
-    onRemoveTag: (String) -> Unit
+    onRemoveTag: (String) -> Unit,
+    modifier: Modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 6.dp)
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+        modifier = modifier
     ) {
         FlowRow(
             modifier = Modifier
@@ -1069,7 +1058,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 @Composable
-private fun NoteSelectorChip(
+fun NoteSelectorChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit
@@ -1110,64 +1099,4 @@ private fun NoteSelectorChip(
             selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
         )
     )
-}
-
-@Composable
-private fun CollectionPickerOption(
-    name: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                } else {
-                    Color.Transparent
-                }
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f)
-        ) {
-            Icon(
-                imageVector = VynxIcons.Folder,
-                contentDescription = null,
-                tint = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = name,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (selected) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = "Selected",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    }
 }

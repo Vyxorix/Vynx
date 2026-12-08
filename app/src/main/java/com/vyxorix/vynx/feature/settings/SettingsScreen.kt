@@ -1,9 +1,11 @@
 package com.vyxorix.vynx.feature.settings
 
 import com.vyxorix.vynx.core.ui.VynxIcons
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
@@ -25,6 +29,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -38,10 +44,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vyxorix.vynx.BuildConfig
 import com.vyxorix.vynx.core.common.UiState
@@ -277,6 +288,16 @@ fun SettingsScreen(
             },
             onClearSearchHistory = onClearSearchHistory,
             onRequestDeleteWorkspace = { showDeleteWorkspaceDialog = true },
+            onOpenUrl = { url ->
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    context.startActivity(intent)
+                } catch (_: Exception) {
+                    scope.launch {
+                        onShowSnackbar("Could not open link", null, null)
+                    }
+                }
+            },
             onOpenLicenses = { showLicensesDialog = true },
             modifier = modifier
         )
@@ -406,6 +427,7 @@ private fun SettingsContent(
     onEmptyTrash: () -> Unit,
     onClearSearchHistory: (() -> Unit)?,
     onRequestDeleteWorkspace: () -> Unit,
+    onOpenUrl: (String) -> Unit,
     onOpenLicenses: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -967,14 +989,139 @@ private fun SettingsContent(
         }
 
         item {
-            SettingsSectionLabel(title = "Privacy & About")
+            SettingsSectionLabel(title = "About Vynx")
+        }
+
+        item {
+            val context = LocalContext.current
+            val appIconBitmap = remember(context) {
+                runCatching {
+                    context.packageManager
+                        .getApplicationIcon(context.applicationInfo)
+                        .toBitmap(width = 144, height = 144)
+                        .asImageBitmap()
+                }.getOrNull()
+            }
+
+            VynxCard {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (appIconBitmap != null) {
+                            Image(
+                                bitmap = appIconBitmap,
+                                contentDescription = "Vynx app icon",
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = "Vynx app icon",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Vynx",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "v${BuildConfig.VERSION_NAME}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "Private. Offline. Yours.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = VynxIcons.Security,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Offline-first & recovery notice",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = "Zero network permissions or cloud accounts. If you forget your password/PIN without an encrypted backup, Vault data cannot be recovered.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         item {
             VynxSettingsRow(
-                title = "Offline-first & recovery notice",
-                subtitle = "Zero network permissions or cloud accounts. If you forget your password/PIN without an encrypted backup, Vault data cannot be recovered.",
-                icon = VynxIcons.Security
+                title = "Version",
+                subtitle = BuildConfig.VERSION_NAME,
+                icon = Icons.Outlined.Info
+            )
+        }
+
+        item {
+            AboutExternalLinkRow(
+                title = "Source code",
+                subtitle = "github.com/Vyxorix/Vynx",
+                icon = VynxIcons.Code,
+                onClick = { onOpenUrl("https://github.com/Vyxorix/Vynx") }
+            )
+        }
+
+        item {
+            AboutExternalLinkRow(
+                title = "Privacy policy",
+                subtitle = "vyxorix.github.io/Vynx/privacy-policy",
+                icon = VynxIcons.Security,
+                onClick = { onOpenUrl("https://vyxorix.github.io/Vynx/privacy-policy") }
+            )
+        }
+
+        item {
+            AboutExternalLinkRow(
+                title = "Report a bug",
+                subtitle = "github.com/Vyxorix/Vynx/issues",
+                icon = VynxIcons.ErrorOutline,
+                onClick = { onOpenUrl("https://github.com/Vyxorix/Vynx/issues") }
+            )
+        }
+
+        item {
+            AboutExternalLinkRow(
+                title = "Changelog",
+                subtitle = "github.com/Vyxorix/Vynx/releases",
+                icon = VynxIcons.History,
+                onClick = { onOpenUrl("https://github.com/Vyxorix/Vynx/releases") }
             )
         }
 
@@ -984,14 +1131,6 @@ private fun SettingsContent(
                 subtitle = "GNU GPL-3.0 · View third-party library attributions",
                 icon = VynxIcons.Description,
                 onClick = onOpenLicenses
-            )
-        }
-
-        item {
-            VynxSettingsRow(
-                title = "Vynx v${BuildConfig.VERSION_NAME}",
-                subtitle = "Package ${BuildConfig.APPLICATION_ID} · GNU GPL-3.0",
-                icon = Icons.Outlined.Info
             )
         }
     }
@@ -1090,6 +1229,29 @@ private fun formatStorageBytes(bytes: Long): String = when {
     bytes < 1024L -> "$bytes B"
     bytes < 1024L * 1024L -> "${bytes / 1024L} KB"
     else -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
+}
+
+@Composable
+private fun AboutExternalLinkRow(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    VynxSettingsRow(
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
+        trailingContent = {
+            Icon(
+                imageVector = VynxIcons.OpenInNew,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        },
+        onClick = onClick
+    )
 }
 
 @Composable

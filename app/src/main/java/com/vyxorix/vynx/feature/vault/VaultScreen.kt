@@ -4,6 +4,7 @@ import com.vyxorix.vynx.core.ui.VynxIcons
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
@@ -106,11 +107,6 @@ fun VaultScreen(
 
     val importAttachmentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
-        onResult = handlePickedVaultUri
-    )
-
-    val fallbackVaultGetContentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent(),
         onResult = handlePickedVaultUri
     )
 
@@ -216,86 +212,77 @@ fun VaultScreen(
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
 
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            item(key = "vault_new_note") {
-                Button(
-                    onClick = {
-                        editingItem = null
-                        showEntryEditor = true
-                    }
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("New")
+            Button(
+                onClick = {
+                    editingItem = null
+                    showEntryEditor = true
                 }
+            ) {
+                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("New")
             }
-            item(key = "vault_import_file") {
-                OutlinedButton(
-                    onClick = {
-                        viewModel.suppressNextBackgroundAutoLock()
-                        val launched = runCatching {
-                            importAttachmentLauncher.launch(arrayOf("image/*", "application/pdf", "text/*", "application/*"))
-                        }.isSuccess
-                        if (!launched) {
-                            val fallback = runCatching { fallbackVaultGetContentLauncher.launch("*/*") }.isSuccess
-                            if (!fallback) {
-                                viewModel.notifyMessage("No compatible file picker app is available on this device.")
-                            }
+            OutlinedButton(
+                onClick = {
+                    viewModel.suppressNextBackgroundAutoLock()
+                    val launched = runCatching {
+                        importAttachmentLauncher.launch(arrayOf("*/*"))
+                    }.isSuccess
+                    if (!launched) {
+                        viewModel.notifyMessage("No compatible file picker app is available on this device.")
+                    }
+                }
+            ) {
+                Icon(VynxIcons.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Import file")
+            }
+            OutlinedButton(onClick = { showMoveFromWorkspace = true }) {
+                Icon(VynxIcons.DriveFileMove, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Move in")
+            }
+            Box {
+                OutlinedButton(onClick = { backupMenuOpen = true }) {
+                    Icon(VynxIcons.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Backup")
+                }
+                DropdownMenu(
+                    expanded = backupMenuOpen,
+                    onDismissRequest = { backupMenuOpen = false }
+                ) {
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(VynxIcons.Upload, contentDescription = null) },
+                        text = { Text("Export encrypted backup") },
+                        onClick = {
+                            backupMenuOpen = false
+                            showExportPassphraseSheet = true
                         }
-                    }
-                ) {
-                    Icon(VynxIcons.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Import file")
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(VynxIcons.Download, contentDescription = null) },
+                        text = { Text("Import encrypted backup") },
+                        onClick = {
+                            backupMenuOpen = false
+                            viewModel.suppressNextBackgroundAutoLock()
+                            importBackupLauncher.launch(arrayOf("*/*"))
+                        }
+                    )
                 }
             }
-            item(key = "vault_move_from_ws") {
-                OutlinedButton(onClick = { showMoveFromWorkspace = true }) {
-                    Icon(VynxIcons.DriveFileMove, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Move in")
-                }
-            }
-            item(key = "vault_backup_menu") {
-                Box {
-                    OutlinedButton(onClick = { backupMenuOpen = true }) {
-                        Icon(VynxIcons.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Backup")
-                    }
-                    DropdownMenu(
-                        expanded = backupMenuOpen,
-                        onDismissRequest = { backupMenuOpen = false }
-                    ) {
-                        DropdownMenuItem(
-                            leadingIcon = { Icon(VynxIcons.Upload, contentDescription = null) },
-                            text = { Text("Export encrypted backup") },
-                            onClick = {
-                                backupMenuOpen = false
-                                showExportPassphraseSheet = true
-                            }
-                        )
-                        DropdownMenuItem(
-                            leadingIcon = { Icon(VynxIcons.Download, contentDescription = null) },
-                            text = { Text("Import encrypted backup") },
-                            onClick = {
-                                backupMenuOpen = false
-                                viewModel.suppressNextBackgroundAutoLock()
-                                importBackupLauncher.launch(arrayOf("*/*"))
-                            }
-                        )
-                    }
-                }
-            }
-            item(key = "vault_lock_now") {
-                OutlinedButton(onClick = viewModel::lockVault) {
-                    Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Lock")
-                }
+            OutlinedButton(onClick = viewModel::lockVault) {
+                Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Lock")
             }
         }
 

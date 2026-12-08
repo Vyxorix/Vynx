@@ -1,6 +1,9 @@
 package com.vyxorix.vynx.feature.clipboard
 
 import com.vyxorix.vynx.core.ui.VynxIcons
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -9,12 +12,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Favorite
@@ -22,17 +30,24 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,11 +56,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vyxorix.vynx.core.ui.VynxTagChip
 import com.vyxorix.vynx.domain.model.CaptureSource
 import com.vyxorix.vynx.domain.model.ClipboardEntry
 import com.vyxorix.vynx.domain.model.WorkspaceCollection
+import com.vyxorix.vynx.feature.notes.TagChipInput
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -70,12 +93,42 @@ fun ClipboardEditorSheet(
     var text by remember(initialText) { mutableStateOf(initialText) }
     var selectedCollectionId by remember(initialCollectionId) { mutableStateOf(initialCollectionId) }
     var tagsInput by remember(initialTagsText) { mutableStateOf(initialTagsText) }
+    var tagDraft by remember { mutableStateOf("") }
     var allowDuplicate by remember { mutableStateOf(false) }
     var showCreateCollectionDialog by remember { mutableStateOf(false) }
+    var showCollectionPicker by remember { mutableStateOf(false) }
+
+    val committedTags = remember(tagsInput) {
+        tagsInput
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+    }
+
+    val appendTagTokens: (String) -> Unit = { raw ->
+        val parts = raw
+            .split(',', ' ', '\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        if (parts.isNotEmpty()) {
+            val updated = (committedTags + parts).distinct()
+            tagsInput = updated.joinToString(", ")
+        }
+        tagDraft = ""
+    }
+
+    val selectedCollectionName = remember(selectedCollectionId, collections) {
+        collections.firstOrNull { it.id == selectedCollectionId }?.name ?: "Unassigned"
+    }
+
+    val fieldColors = sheetTextFieldColors()
+    val fieldShape = RoundedCornerShape(12.dp)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        sheetGesturesEnabled = false
     ) {
         Column(
             modifier = Modifier
@@ -83,10 +136,19 @@ fun ClipboardEditorSheet(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = titleHeading,
-                style = MaterialTheme.typography.titleLarge
-            )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = titleHeading,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -95,29 +157,51 @@ fun ClipboardEditorSheet(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                OutlinedTextField(
+                TextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title (optional)") },
+                    placeholder = { Text("Title (optional)") },
+                    textStyle = TextStyle(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
                     singleLine = true,
+                    shape = fieldShape,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
+                TextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text("Clipboard text") },
-                    minLines = 3,
+                    placeholder = { Text("Clipboard text") },
+                    textStyle = TextStyle(
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    minLines = 4,
                     maxLines = 8,
+                    shape = fieldShape,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
-                    value = tagsInput,
-                    onValueChange = { tagsInput = it },
-                    label = { Text("Tags (comma-separated)") },
-                    placeholder = { Text("e.g. code, work, links") },
-                    singleLine = true,
+                TagChipInput(
+                    tags = committedTags,
+                    draft = tagDraft,
+                    onDraftChange = { next ->
+                        if (next.contains(',') || next.contains(' ') || next.contains('\n')) {
+                            appendTagTokens(next)
+                        } else {
+                            tagDraft = next
+                        }
+                    },
+                    onCommitDraft = { appendTagTokens(tagDraft) },
+                    onRemoveTag = { tag ->
+                        tagsInput = committedTags.filterNot { it == tag }.joinToString(", ")
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -126,9 +210,33 @@ fun ClipboardEditorSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Collection",
-                        style = MaterialTheme.typography.labelLarge
+                    SuggestionChip(
+                        onClick = { showCollectionPicker = true },
+                        modifier = Modifier.weight(1f, fill = false),
+                        label = {
+                            Text(
+                                text = selectedCollectionName,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = VynxIcons.FolderOpen,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            iconContentColor = MaterialTheme.colorScheme.primary
+                        ),
+                        border = SuggestionChipDefaults.suggestionChipBorder(
+                            enabled = true,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
                     )
                     TextButton(
                         onClick = { showCreateCollectionDialog = true },
@@ -140,77 +248,101 @@ fun ClipboardEditorSheet(
                     }
                 }
 
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = selectedCollectionId == null,
-                        onClick = { selectedCollectionId = null },
-                        label = { Text("Unassigned") }
-                    )
-                    collections.forEach { collection ->
-                        FilterChip(
-                            selected = selectedCollectionId == collection.id,
-                            onClick = { selectedCollectionId = collection.id },
-                            label = { Text(collection.name) }
-                        )
-                    }
-                }
-
                 if (showAllowDuplicateOption) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = allowDuplicate,
+                                onValueChange = { allowDuplicate = it },
+                                role = Role.Checkbox
+                            )
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
                             checked = allowDuplicate,
-                            onCheckedChange = { allowDuplicate = it }
+                            onCheckedChange = null,
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = MaterialTheme.colorScheme.primary,
+                                uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                checkmarkColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Save as new copy even if identical text exists",
-                            style = MaterialTheme.typography.bodyMedium
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
                 Text(
                     text = "Source: ${source.displayLabel}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    letterSpacing = 0.05.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .weight(1f)
-                        .sizeIn(minHeight = 48.dp)
+                        .height(48.dp)
                 ) {
                     Text("Cancel")
                 }
                 Button(
                     onClick = {
-                        val parsedTags = tagsInput
-                            .split(',')
+                        val pendingTags = tagDraft
+                            .split(',', ' ', '\n')
                             .map { it.trim() }
                             .filter { it.isNotEmpty() }
-                        onSave(title, text, selectedCollectionId, parsedTags, allowDuplicate)
+                        val finalTags = (committedTags + pendingTags).distinct()
+                        onSave(title, text, selectedCollectionId, finalTags, allowDuplicate)
                     },
                     enabled = text.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    ),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .sizeIn(minHeight = 48.dp)
+                        .height(48.dp)
                 ) {
                     Text("Save")
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
         }
+    }
+
+    if (showCollectionPicker) {
+        CollectionPickerDialog(
+            collections = collections,
+            selectedCollectionId = selectedCollectionId,
+            onSelectCollection = { id ->
+                selectedCollectionId = id
+                showCollectionPicker = false
+            },
+            onCreateNew = {
+                showCollectionPicker = false
+                showCreateCollectionDialog = true
+            },
+            onDismiss = { showCollectionPicker = false }
+        )
     }
 
     if (showCreateCollectionDialog) {
@@ -433,6 +565,127 @@ fun ClipboardDetailSheet(
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+fun sheetTextFieldColors(): TextFieldColors = TextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent,
+    cursorColor = MaterialTheme.colorScheme.primary,
+    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+)
+
+@Composable
+fun CollectionPickerDialog(
+    collections: List<WorkspaceCollection>,
+    selectedCollectionId: String?,
+    onSelectCollection: (String?) -> Unit,
+    onCreateNew: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Select collection") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 320.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                CollectionPickerOptionRow(
+                    name = "Unassigned",
+                    selected = selectedCollectionId == null,
+                    onClick = { onSelectCollection(null) }
+                )
+                collections.forEach { collection ->
+                    CollectionPickerOptionRow(
+                        name = collection.name,
+                        selected = selectedCollectionId == collection.id,
+                        onClick = { onSelectCollection(collection.id) }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCreateNew) {
+                Text("+ New collection")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
+}
+
+@Composable
+private fun CollectionPickerOptionRow(
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                } else {
+                    Color.Transparent
+                }
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                imageVector = VynxIcons.Folder,
+                contentDescription = null,
+                tint = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = "Selected",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

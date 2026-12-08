@@ -2,11 +2,12 @@ package com.vyxorix.vynx.feature.vault
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,14 +18,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,9 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.vyxorix.vynx.core.ui.VynxCard
@@ -48,6 +54,8 @@ import com.vyxorix.vynx.domain.model.NoteFormat
 import com.vyxorix.vynx.domain.model.VaultBackupPreview
 import com.vyxorix.vynx.domain.model.VaultItem
 import com.vyxorix.vynx.domain.model.WorkspaceEntry
+import com.vyxorix.vynx.feature.clipboard.sheetTextFieldColors
+import com.vyxorix.vynx.feature.notes.NoteSelectorChip
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -75,11 +83,13 @@ fun VaultEntryEditorSheet(
         )
     }
 
+    val fieldColors = sheetTextFieldColors()
+    val fieldShape = RoundedCornerShape(12.dp)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        sheetGesturesEnabled = false,
-        dragHandle = null
+        sheetGesturesEnabled = false
     ) {
         Column(
             modifier = Modifier
@@ -87,10 +97,19 @@ fun VaultEntryEditorSheet(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = if (existing == null) "New encrypted Vault item" else "Edit Vault item",
-                style = MaterialTheme.typography.titleLarge
-            )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = if (existing == null) "New encrypted Vault item" else "Edit Vault item",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -99,44 +118,71 @@ fun VaultEntryEditorSheet(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     supportedTypes.forEach { (type, label) ->
-                        FilterChip(
+                        NoteSelectorChip(
+                            label = label,
                             selected = selectedType == type,
-                            onClick = { selectedType = type },
-                            label = { Text(label) }
+                            onClick = { selectedType = type }
                         )
                     }
                 }
 
-                OutlinedTextField(
+                TextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title") },
+                    placeholder = { Text("Title") },
+                    textStyle = TextStyle(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
                     singleLine = true,
+                    shape = fieldShape,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 if (selectedType == ContentType.CODE_SNIPPET) {
-                    OutlinedTextField(
+                    TextField(
                         value = languageLabel,
                         onValueChange = { languageLabel = it },
-                        label = { Text("Language (optional)") },
+                        placeholder = { Text("Language (optional)") },
+                        textStyle = TextStyle(
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        ),
                         singleLine = true,
+                        shape = fieldShape,
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
 
-                OutlinedTextField(
+                TextField(
                     value = textContent,
                     onValueChange = { textContent = it },
-                    label = { Text("Encrypted content") },
-                    minLines = 4,
-                    textStyle = if (selectedType == ContentType.CODE_SNIPPET) {
-                        MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)
-                    } else {
-                        MaterialTheme.typography.bodyLarge
-                    },
+                    placeholder = { Text("Encrypted content") },
+                    minLines = 5,
+                    maxLines = 10,
+                    textStyle = TextStyle(
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        fontFamily = if (selectedType == ContentType.CODE_SNIPPET) {
+                            FontFamily.Monospace
+                        } else {
+                            FontFamily.Default
+                        },
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    shape = fieldShape,
+                    colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -145,7 +191,14 @@ fun VaultEntryEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
                     Text("Cancel")
                 }
                 Button(
@@ -159,8 +212,17 @@ fun VaultEntryEditorSheet(
                             languageLabel.takeIf { it.isNotBlank() }
                         )
                     },
-                    enabled = textContent.isNotBlank(),
-                    modifier = Modifier.weight(1f)
+                    enabled = title.isNotBlank() && textContent.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
                 ) {
                     Text("Save Encrypted")
                 }
