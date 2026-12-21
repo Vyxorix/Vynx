@@ -39,7 +39,17 @@ Every ordinary workspace item — notes, Markdown documents, code snippets, clip
 
 ## Screenshots
 
-> Screenshots coming soon. Download the APK to see it in action.
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="190" alt="Home workspace" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="190" alt="Note editor" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" width="190" alt="Clipboard manager" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="190" alt="Offline text toolkit" />
+</p>
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="190" alt="Collections and tags" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.jpg" width="190" alt="Universal search" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" width="190" alt="Private Vault lock screen" />
+</p>
 
 ## Installation
 
