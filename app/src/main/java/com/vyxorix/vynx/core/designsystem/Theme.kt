@@ -14,6 +14,7 @@
 package com.vyxorix.vynx.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -108,6 +109,7 @@ fun VynxTheme(
     }
 
     CompositionLocalProvider(
+        LocalOverscrollFactory provides null,
         LocalVynxCardBorder provides if (useDarkTheme) DarkCardBorder else LightCardBorder,
         LocalVynxChipContainerColor provides if (useDarkTheme) DarkChipContainerColor else LightChipContainerColor,
         LocalVynxChipBorder provides if (useDarkTheme) DarkChipBorder else LightChipBorder,

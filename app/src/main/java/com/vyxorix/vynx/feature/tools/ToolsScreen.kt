@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -539,17 +538,7 @@ private fun ToolDetailWorkspace(
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
 
-        val listState = rememberLazyListState()
-        LaunchedEffect(state.outputText, state.errorMessage) {
-            if ((state.outputText.isNotEmpty() || state.errorMessage != null) &&
-                listState.layoutInfo.totalItemsCount > 0
-            ) {
-                listState.animateScrollToItem(listState.layoutInfo.totalItemsCount - 1)
-            }
-        }
-
         LazyColumn(
-            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .testTag("tools_detail_list"),

@@ -1,0 +1,4 @@
+- Fixed unintended overscroll bouncing and automatic list scrolling across all screens.
+- Added automatic clickable blue links across notes, Markdown, clipboard, search, vault, and viewer.
+- Fixed top bar title and status wrapping in editors and list cards.
+- Added F-Droid Fastlane screenshots and Gradle wrapper SHA-256 verification.

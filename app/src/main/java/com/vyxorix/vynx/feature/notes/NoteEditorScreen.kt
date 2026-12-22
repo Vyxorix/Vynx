@@ -1098,6 +1098,7 @@ fun TagChipInput(
         .fillMaxWidth()
         .padding(horizontal = 16.dp, vertical = 6.dp)
 ) {
+    val tagScrollState = rememberScrollState()
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
         shape = RoundedCornerShape(12.dp),
@@ -1107,7 +1108,7 @@ fun TagChipInput(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 84.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(tagScrollState, enabled = tagScrollState.maxValue > 0)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
